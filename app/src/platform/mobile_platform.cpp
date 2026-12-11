@@ -377,9 +377,9 @@ bool DecodesInHardware(video::VideoCodec codec)
     }
     return true;
 #elif defined(NXNOW_LINUX)
-    // Software-first on the handheld: no codec is decoded in hardware yet.
-    (void)codec;
-    return false;
+    // The Hantro VPU decodes H.264 through the V4L2 Request hwaccel; HEVC and
+    // AV1 stay in software.
+    return codec == video::VideoCodec::H264;
 #else
     // Android keeps H.264 until its decoders are wired for the others.
     return codec == video::VideoCodec::H264;

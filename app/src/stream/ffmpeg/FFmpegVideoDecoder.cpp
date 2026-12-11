@@ -12,8 +12,12 @@
 #include <cstdio>
 #include <cstring>
 #include <new>
+#include <string>
 #include <vector>
 #include <utility>
+#if defined(NXNOW_LINUX)
+#include <unistd.h>
+#endif
 extern "C" {
 #include <libavutil/hwcontext.h>
 }
@@ -153,7 +157,7 @@ int FFmpegVideoDecoder::setup(int video_format, int width, int height,
     }
 #else
     if (video_format & VIDEO_FORMAT_MASK_H264) {
-#if !defined(NXNOW_ENABLE_NVDEC)
+#if !defined(NXNOW_ENABLE_NVDEC) && !defined(NXNOW_LINUX)
         m_uses_hardware_frames = false;
 #endif
         m_decoder = avcodec_find_decoder(AV_CODEC_ID_H264);
@@ -223,6 +227,22 @@ int FFmpegVideoDecoder::setup(int video_format, int width, int height,
             ? AV_HWDEVICE_TYPE_VIDEOTOOLBOX : AV_HWDEVICE_TYPE_NONE;
 #elif defined(PLATFORM_APPLE)
         AVHWDeviceType hwType = AV_HWDEVICE_TYPE_VIDEOTOOLBOX;
+#elif defined(NXNOW_LINUX)
+        // RK3566 Hantro: H.264 through the stateless V4L2 Request hwaccel.
+        // Only when a media controller exists and FFmpeg carries v4l2request.
+        AVHWDeviceType hwType = AV_HWDEVICE_TYPE_NONE;
+        if (m_uses_hardware_frames && (video_format & VIDEO_FORMAT_MASK_H264)) {
+            bool media = false;
+            for (int i = 0; i < 8; ++i) {
+                const std::string node = "/dev/media" + std::to_string(i);
+                if (access(node.c_str(), F_OK) == 0) {
+                    media = true;
+                    break;
+                }
+            }
+            if (media)
+                hwType = av_hwdevice_find_type_by_name("v4l2request");
+        }
 #else
         AVHWDeviceType hwType = AV_HWDEVICE_TYPE_NONE;
 #endif
@@ -236,6 +256,11 @@ int FFmpegVideoDecoder::setup(int video_format, int width, int height,
             return err;
         }
         m_decoder_context->hw_device_ctx = av_buffer_ref(hw_device_ctx);
+        brls::Logger::info("FFmpeg: hardware decoder {}", av_hwdevice_get_type_name(hwType));
+#if defined(NXNOW_LINUX)
+        if (hwType == AV_HWDEVICE_TYPE_V4L2REQUEST)
+            m_decoder_context->extra_hw_frames = 4;
+#endif
     } else {
         brls::Logger::info("FFmpeg: using software frames for OpenGL renderer");
     }

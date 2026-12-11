@@ -148,6 +148,8 @@ target_link_libraries(NxNow PRIVATE
     "${NXNOW_LINUX_DEPS}/lib/libavcodec.a"
     "${NXNOW_LINUX_DEPS}/lib/libswresample.a"
     "${NXNOW_LINUX_DEPS}/lib/libavutil.a"
+    "${NXNOW_LINUX_DEPS}/lib/libdrm.so"
+    "${NXNOW_LINUX_DEPS}/lib/libudev.so"
     "${NXNOW_LINUX_DEPS}/lib/libmbedtls.a"
     "${NXNOW_LINUX_DEPS}/lib/libmbedx509.a"
     "${NXNOW_LINUX_DEPS}/lib/libmbedcrypto.a"

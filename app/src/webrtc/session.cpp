@@ -170,6 +170,14 @@ WebRtcSession::WebRtcSession(
             "/OpenGL-zero-copy(" + decoder_->mediacodec_name() + ")";
     else if (decoder_setup_result_ == 0)
         video_backend_name_ = "FFmpeg-SW-3T/OpenGL-upload";
+#elif defined(NXNOW_LINUX)
+    if (decoder_setup_result_ == 0 && decoder_->uses_hardware_frames())
+        video_backend_name_ = std::string("V4L2Request-") + nxnow::video::VideoCodecName(video_codec_) +
+            "/OpenGL-upload";
+    else if (decoder_setup_result_ == 0)
+        video_backend_name_ = decoder_fallback_used_
+            ? "FFmpeg-SW-3T/OpenGL-upload(auto-fallback)"
+            : "FFmpeg-SW-3T/OpenGL-upload";
 #elif !defined(USE_DK_RENDERER)
     if (decoder_setup_result_ == 0)
         video_backend_name_ = "FFmpeg-SW-3T/OpenGL-upload";

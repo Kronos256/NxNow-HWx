@@ -68,6 +68,16 @@ Build products and the dependency prefix live outside the repository, under
    Then copy SDL3 in: the vendored 3.4.20 headers and the device's
    `libSDL3.so.0.4.10` (see `prepare_sdl3.sh` used on the build host).
 
+   For the RK3566 hardware decoder, also build and install the patched FFmpeg:
+
+   ```sh
+   scripts/linux/build-ffmpeg-v4l2.sh
+   scripts/linux/install-ffmpeg-v4l2.sh
+   ```
+
+   It replaces the software-only FFmpeg with FFmpeg 9.0 + ROCKNIX's V4L2
+   Request patch (`h264_v4l2request`) and installs the libdrm/libudev it needs.
+
 2. **The app.**
 
    ```sh
@@ -127,21 +137,38 @@ Not done yet: streaming (needs an account) and the hardware H.264 decoder. See
   `third_party/mobile/cacert-*.pem` there and `stage_device.sh` deploys it.
   Without it `ConfigureHttpTls` refuses every request (sign-in included).
 
+## Hardware H.264 (first pass)
+
+- `scripts/linux/build-ffmpeg-v4l2.sh` builds FFmpeg 9.0 with ROCKNIX's V4L2
+  Request patch (`h264_v4l2request`, `--enable-v4l2-request`) plus swresample
+  and the H.264/HEVC/AV1 software fallbacks; `install-ffmpeg-v4l2.sh` swaps it
+  into the dependency prefix.
+- `FFmpegVideoDecoder` now selects `AV_HWDEVICE_TYPE_V4L2REQUEST` for H.264
+  when a `/dev/media*` node exists (one thread, four extra frames), and the
+  existing HW→SW transfer hands NV12 pictures to `GLVideoRenderer`'s upload
+  path. The VPU decodes; only the present is a CPU copy.
+- Zero-copy (importing the dma-buf into an EGL external texture) is the next
+  step if the copy path cannot hold 1080p60; see
+  [HW-DECODE-PLAN.md](HW-DECODE-PLAN.md).
+
 ## Progress log
 
 - [x] Clone `Kronos256/NxNow-HWx`, add `upstream`, create branch `rk3566-hwdec`.
 - [x] Survey the codebase and the mobile path; decide SDL3 + OpenGL ES.
 - [x] Check the device runtime (SDL3 3.4.10, GLES, FFmpeg 9, Hantro VPU).
 - [x] Add `scripts/linux/build-deps.sh` and build the aarch64 dependency
-      prefix (mbedtls, cJSON, libsrtp2, usrsctp, opus, jansson, curl, FFmpeg
-      8.0.4) against the device's SDL3/EGL/GLES libraries.
+      prefix (mbedtls, cJSON, libsrtp2, usrsctp, opus, jansson, curl, FFmpeg)
+      against the device's SDL3/EGL/GLES libraries.
 - [x] `cmake/linux.cmake` + `PLATFORM_LINUX` and the first cross-build.
 - [x] Linux platform shims: mobile data layout, resources from disk, CA bundle,
       network status, no hardware decode yet.
 - [x] Runs on the device: the library/sign-in screen renders (screenshot above).
 - [x] QR sign-in flow works (QR + device code; polling for approval).
-- [ ] Stream with the software decoder (needs an NVIDIA account).
-- [ ] Hardware H.264: V4L2 Request (Hantro) + zero-copy path, with fallback.
+- [x] Stream with the software decoder works (user test: ~4-7 fps at 1080p60).
+- [x] Hardware H.264 first pass: patched FFmpeg 9 `v4l2request` on the Hantro
+      VPU; decoded frames transferred to NV12 for the existing GL upload.
+- [ ] Measure 1080p60 on the device; add the zero-copy EGL import if the copy
+      path is not enough.
 
 ## Build gotchas
 
