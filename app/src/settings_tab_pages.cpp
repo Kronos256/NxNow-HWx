@@ -75,6 +75,10 @@ void SettingsTab::BuildStreamPage()
         "Draws the decoder's buffer on the GPU without copying it through memory. Turn off if the picture is wrong.",
         [this] { return draft_settings_.zero_copy ? "Enabled" : "Disabled"; },
         [this](brls::View* view) { return ToggleOption(&StreamSettings::zero_copy); }));
+    stream->addView(MakeOptionRow("Smooth frame pacing",
+        "Holds a frame instead of dropping one when the stream and the screen drift apart, for steadier motion at the cost of about one frame of latency. Turn off for the lowest latency.",
+        [this] { return draft_settings_.smooth_pacing ? "Enabled" : "Disabled"; },
+        [this](brls::View* view) { return ToggleOption(&StreamSettings::smooth_pacing); }));
 #endif
     content_container_->addView(stream);
 }

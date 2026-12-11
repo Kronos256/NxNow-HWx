@@ -6,6 +6,7 @@
 #include "stream_thread_priority.hpp"
 #include "stream/ffmpeg/AVFrameHolder.hpp"
 #include "stream/zero_copy_policy.hpp"
+#include "stream/frame_pacing_policy.hpp"
 #include "borealis/core/logger.hpp"
 #include "internal.hpp"
 #if defined(PLATFORM_IOS)
@@ -139,6 +140,9 @@ WebRtcSession::WebRtcSession(
     // import; a new session retries it even if a previous import disabled it.
     nxnow::video::SetZeroCopyEnabled(settings_.zero_copy && !force_software);
 #endif
+    // The ready-picture queue either trims a backlog (low latency) or holds it
+    // (smooth pacing). Applied here so the decoder's queue is sized correctly.
+    nxnow::video::SetSmoothPacingEnabled(settings_.smooth_pacing);
 #if defined(PLATFORM_IOS)
     // AV1, then H.265, then H.264, as far as the video chip goes. Only H.264
     // has a software decoder: the last resort.

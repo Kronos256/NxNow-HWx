@@ -35,6 +35,13 @@ struct StreamSettings
     std::string video_backend = "Auto";
     // RK3566: draw the decoder's dma-buf on the GPU without copying it.
     bool zero_copy = true;
+#if defined(NXNOW_LINUX)
+    // Hold a picture instead of dropping one to catch up with a backlog.
+    // Smoother on a 60 Hz panel; costs about one frame of latency.
+    bool smooth_pacing = true;
+#else
+    bool smooth_pacing = false;
+#endif
     bool debug_diagnostics = false;
     bool stats_overlay_enabled = false;
     std::string game_language = "Auto";

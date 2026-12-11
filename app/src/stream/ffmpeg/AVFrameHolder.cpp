@@ -7,6 +7,7 @@
 
 #include "AVFrameHolder.hpp"
 #include "VideoFrameTiming.hpp"
+#include "../frame_pacing_policy.hpp"
 
 #include "borealis.hpp"
 
@@ -223,7 +224,14 @@ AVFrame* AVFrameQueue::pop(bool& reused, uint64_t& generation, int64_t target_pt
         // has lasted ~100 ms. Jumping straight to the newest picture dropped
         // several frames at once and then repeated one, which looked like FPS
         // drops at 60 FPS; the queue capacity still bounds the worst case.
-        if (presentationStarted && queue.size() > 1) {
+        //
+        // Smooth pacing keeps every picture instead (see frame_pacing_policy):
+        // the backlog is held, so a picture that would have been dropped is
+        // shown one display tick later. The queue capacity still bounds how
+        // far the hold can grow.
+        if (nxnow::video::SmoothPacingEnabled()) {
+            backlogTicks = 0;
+        } else if (presentationStarted && queue.size() > 1) {
             backlogTicks++;
             if (backlogTicks >= kBacklogTicksBeforeCatchUp) {
                 AVFrame* dropped = queue.front();
