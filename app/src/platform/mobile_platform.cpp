@@ -6,12 +6,19 @@
 #include <borealis.hpp>
 #include <borealis/platforms/sdl/sdl_platform.hpp>
 #include <borealis/platforms/sdl/sdl_video.hpp>
+#if !defined(NXNOW_LINUX)
 #include <romfs/romfs.hpp>
+#endif
 
 #include <algorithm>
 
 #include <cerrno>
+#include <cstdlib>
 #include <cstring>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <unordered_map>
 #if defined(__ANDROID__)
 #include <jni.h>
 #endif
@@ -29,6 +36,19 @@ namespace nxnow::mobile
 
 bool EnterDataDirectory(std::string& error)
 {
+#if defined(NXNOW_LINUX)
+    // KNULLI: create the data folder (the launcher sets NXNOW_DATA_DIR) but do
+    // not chdir into it. app_paths uses an absolute path, so the current
+    // directory stays the port folder and the resources/ tree loads normally.
+    const char* env = std::getenv("NXNOW_DATA_DIR");
+    const std::string path = (env && *env) ? env : "/storage/roms/ports/NxNow-HWx/data";
+    if (mkdir(path.c_str(), 0755) != 0 && errno != EEXIST)
+    {
+        error = std::string("cannot create the data folder: ") + std::strerror(errno);
+        return false;
+    }
+    return true;
+#else
     char* path = SDL_GetPrefPath("KazaR-RooT", "NxNow");
     if (!path)
     {
@@ -47,14 +67,48 @@ bool EnterDataDirectory(std::string& error)
         return false;
     }
     return true;
+#endif
 }
 
 std::string_view BundledFile(const char* path)
 {
+#if defined(NXNOW_LINUX)
+    // No libromfs on the handheld: the bundled files ship in a resources
+    // folder next to the executable, or wherever NXNOW_RESOURCES_DIR points.
+    static std::unordered_map<std::string, std::string> cache;
+    const std::string relative = path ? path : "";
+    const auto found = cache.find(relative);
+    if (found != cache.end())
+        return found->second;
+    std::string directory;
+    if (const char* env = std::getenv("NXNOW_RESOURCES_DIR"); env && *env)
+    {
+        directory = env;
+    }
+    else
+    {
+        // SDL3 owns the string: it is const and must not be freed.
+        const char* base = SDL_GetBasePath();
+        directory = base ? base : "";
+        directory += "resources/";
+    }
+    if (!directory.empty() && directory.back() != '/')
+        directory += '/';
+    std::ifstream stream(directory + relative, std::ios::binary);
+    if (!stream.is_open())
+        return {};
+    std::ostringstream contents;
+    contents << stream.rdbuf();
+    // std::unordered_map never moves its values when it grows, so the view
+    // stays valid for the app's lifetime.
+    const auto inserted = cache.emplace(relative, contents.str());
+    return inserted.first->second;
+#else
     const romfs::Resource& resource = romfs::get(path);
     if (!resource.valid())
         return {};
     return {reinterpret_cast<const char*>(resource.data()), resource.size()};
+#endif
 }
 
 namespace
@@ -282,6 +336,15 @@ NetworkConnectionInfo ReadNetworkConnection()
         info.signal_strength = std::clamp(static_cast<int>(read[1]), -1, 3);
     return info;
 }
+#elif defined(NXNOW_LINUX)
+NetworkConnectionInfo ReadNetworkConnection()
+{
+    // The handheld is wired to the network; no radio to report.
+    NetworkConnectionInfo info;
+    info.connected = true;
+    info.type = NetworkConnectionType::Ethernet;
+    return info;
+}
 #endif
 
 bool DecodesInHardware(video::VideoCodec codec)
@@ -302,6 +365,10 @@ bool DecodesInHardware(video::VideoCodec codec)
             break;
     }
     return true;
+#elif defined(NXNOW_LINUX)
+    // Software-first on the handheld: no codec is decoded in hardware yet.
+    (void)codec;
+    return false;
 #else
     // Android keeps H.264 until its decoders are wired for the others.
     return codec == video::VideoCodec::H264;

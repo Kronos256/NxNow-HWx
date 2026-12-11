@@ -90,20 +90,37 @@ Build products and the dependency prefix live outside the repository, under
    the system controller mapping like the LunaONE launcher, and defaults the
    Wayland/SDL environment.
 
+### On-device testing
+
+```sh
+NXNOW_DEVICE=root@192.168.1.177 scripts/linux/stage_device.sh  # deploy binary, resources, launcher
+NXNOW_DEVICE=root@192.168.1.177 scripts/linux/test_device.sh   # headless run, fetch the log
+```
+
+## Status
+
+The Linux build compiles and runs on the Powkiddy RGB30: Borealis comes up on
+SDL3 and OpenGL ES 3.2 (Mali-G52), the DualSense is found, the bundled
+resources load, and the library/sign-in screen renders.
+
+![NxNow on the RK3566](images/nxnow-rk3566.png)
+
+Not done yet: signing in and streaming (needs a GeForce NOW account) and the
+hardware H.264 decoder. See [HW-DECODE-PLAN.md](HW-DECODE-PLAN.md).
+
 ## Progress log
 
 - [x] Clone `Kronos256/NxNow-HWx`, add `upstream`, create branch `rk3566-hwdec`.
 - [x] Survey the codebase and the mobile path; decide SDL3 + OpenGL ES.
 - [x] Check the device runtime (SDL3 3.4.10, GLES, FFmpeg 9, Hantro VPU).
-- [x] Add `scripts/linux/build-deps.sh` (aarch64 dependency prefix).
-- [x] Install `jsonschema`/`jinja2` for mbedtls generation; prepare SDL3
-      headers + device library in the prefix.
-- [ ] Build the aarch64 dependency prefix (in progress: mbedtls, cJSON,
-      libsrtp2 done; usrsctp/opus/jansson/curl/FFmpeg next).
-- [ ] `cmake/linux.cmake` + `PLATFORM_LINUX` and first cross-build.
-- [ ] Linux platform shims: data directory, network status, no hardware decode
-      yet, resources from disk (no libromfs generator available).
-- [ ] Run on device: library, sign-in, stream with software decode.
+- [x] Add `scripts/linux/build-deps.sh` and build the aarch64 dependency
+      prefix (mbedtls, cJSON, libsrtp2, usrsctp, opus, jansson, curl, FFmpeg
+      8.0.4) against the device's SDL3/EGL/GLES libraries.
+- [x] `cmake/linux.cmake` + `PLATFORM_LINUX` and the first cross-build.
+- [x] Linux platform shims: absolute data folder, resources read from disk,
+      network status, no hardware decode yet.
+- [x] Runs on the device: the library/sign-in screen renders (screenshot above).
+- [ ] Sign in and stream with the software decoder (needs an NVIDIA account).
 - [ ] Hardware H.264: V4L2 Request (Hantro) + zero-copy path, with fallback.
 
 ## Build gotchas
@@ -117,6 +134,11 @@ Build products and the dependency prefix live outside the repository, under
 - **CMake resolved a stale cross tool path.** Passing bare `aarch64-linux-gnu-ar`
   made CMake cache a path under the LunaONE tree; the dep script now resolves
   every tool to an absolute path with `command -v`.
+- **No aarch64 zlib in the cross sysroot.** curl is built with `-DCURL_ZLIB=OFF`.
+  NxNow sets `CURLOPT_ACCEPT_ENCODING` to `""` (`app/src/http_client.cpp`), so
+  libcurl advertises only the encodings it has; with none built in it sends no
+  `Accept-Encoding` and the server replies uncompressed. If gzip ever becomes
+  required, add zlib to the prefix.
 - **SDL3 target.** Borealis builds its bundled SDL3 unless `SDL3::SDL3` already
   exists, so the Linux CMake must define that imported target from the device
   library before `add_subdirectory(extern/borealis/library)`.

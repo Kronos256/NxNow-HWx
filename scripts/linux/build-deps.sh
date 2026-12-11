@@ -157,7 +157,7 @@ cmake_build curl "$SRC/curl-8.16.0" \
     -DMBEDTLS_LIBRARY="$PREFIX/lib/libmbedtls.a" \
     -DMBEDX509_LIBRARY="$PREFIX/lib/libmbedx509.a" \
     -DMBEDCRYPTO_LIBRARY="$PREFIX/lib/libmbedcrypto.a" \
-    -DCURL_ZLIB=ON -DCURL_BROTLI=OFF -DCURL_ZSTD=OFF -DUSE_NGHTTP2=OFF -DUSE_LIBIDN2=OFF \
+    -DCURL_ZLIB=OFF -DCURL_BROTLI=OFF -DCURL_ZSTD=OFF -DUSE_NGHTTP2=OFF -DUSE_LIBIDN2=OFF \
     -DCURL_USE_LIBPSL=OFF -DCURL_USE_LIBSSH2=OFF -DCURL_USE_LIBSSH=OFF \
     -DHTTP_ONLY=ON -DCURL_DISABLE_LDAP=ON -DCURL_DISABLE_WEBSOCKETS=OFF \
     -DBUILD_CURL_EXE=OFF -DBUILD_LIBCURL_DOCS=OFF -DBUILD_MISC_DOCS=OFF -DENABLE_CURL_MANUAL=OFF \
@@ -178,7 +178,7 @@ if ! stamp ffmpeg; then
             --extra-cflags="-fPIC" \
             --enable-static --disable-shared --enable-pic \
             --disable-programs --disable-doc --disable-debug --disable-everything \
-            --disable-avformat --disable-avdevice --disable-avfilter --disable-swscale --disable-postproc \
+            --disable-avformat --disable-avdevice --disable-avfilter --disable-swscale \
             --enable-swresample \
             --enable-decoder=h264,hevc --enable-parser=h264,hevc \
             --disable-network --disable-iconv --disable-zlib --disable-bzlib --disable-lzma \

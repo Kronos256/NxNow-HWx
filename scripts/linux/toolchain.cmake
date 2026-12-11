@@ -22,11 +22,12 @@ set(CMAKE_STRIP "${NXNOW_STRIP}" CACHE FILEPATH "" FORCE)
 if (NOT DEFINED NXNOW_LINUX_DEPS)
     set(NXNOW_LINUX_DEPS "$ENV{NXNOW_LINUX_DEPS}" CACHE PATH "NxNow Linux dependency prefix")
 endif ()
-if (NOT NXNOW_LINUX_DEPS)
-    message(FATAL_ERROR "Set NXNOW_LINUX_DEPS to the prefix built by scripts/linux/build-deps.sh")
+# try_compile runs the toolchain file in a sub-project without our -D variables;
+# forward this one so the C compiler ABI check does not fail on it.
+set(CMAKE_TRY_COMPILE_PLATFORM_VARIABLES NXNOW_LINUX_DEPS)
+if (NXNOW_LINUX_DEPS)
+    set(CMAKE_FIND_ROOT_PATH "${NXNOW_LINUX_DEPS}")
 endif ()
-
-set(CMAKE_FIND_ROOT_PATH "${NXNOW_LINUX_DEPS}")
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
 set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)

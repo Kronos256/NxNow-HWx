@@ -4,9 +4,15 @@ cmake_minimum_required(VERSION 3.18)
 # versions (cmake/mobile.cmake): Borealis on SDL3 and OpenGL ES.
 option(PLATFORM_IOS "Build for iPhone and iPad" OFF)
 option(PLATFORM_ANDROID "Build for Android" OFF)
+# -DPLATFORM_LINUX=ON builds the Linux version (cmake/linux.cmake): Borealis on
+# a prebuilt SDL3 and OpenGL ES, like the phones, but with the resources/ tree
+# copied next to the binary instead of embedded with libromfs.
+option(PLATFORM_LINUX "Build for Linux (aarch64)" OFF)
 if (PLATFORM_IOS OR PLATFORM_ANDROID)
     set(NXNOW_MOBILE ON)
     include("${CMAKE_CURRENT_LIST_DIR}/cmake/mobile-toolchain.cmake")
+elseif (PLATFORM_LINUX)
+    set(NXNOW_LINUX ON)
 else ()
 if (NOT DEFINED ENV{DEVKITPRO})
     message(FATAL_ERROR "DEVKITPRO is not set. Install devkitPro and export DEVKITPRO before building.")
@@ -36,6 +42,11 @@ endif ()
 
 if (NXNOW_MOBILE)
     include("${CMAKE_SOURCE_DIR}/cmake/mobile.cmake")
+    return()
+endif ()
+
+if (NXNOW_LINUX)
+    include("${CMAKE_SOURCE_DIR}/cmake/linux.cmake")
     return()
 endif ()
 
