@@ -3,6 +3,7 @@
 #include "borealis.hpp"
 #include "../../video_quality_policy.hpp"
 #include "../DecodeQueuePolicy.hpp"
+#include "../zero_copy_policy.hpp"
 #if defined(__ANDROID__)
 #include "../android/MediaCodecVideo.hpp"
 #endif
@@ -523,6 +524,20 @@ AVFrame* FFmpegVideoDecoder::get_frame(bool native_frame, int& decode_error) {
         }
 #endif
 
+        #if defined(NXNOW_LINUX)
+        // Zero-copy: keep the VPU's DRM PRIME frame and let the renderer import
+        // its dma-buf. If an import failed once, zero-copy is disabled and the
+        // frames are copied below instead.
+        if (nxnow::video::ZeroCopyEnabled() && decodeFrame->format == AV_PIX_FMT_DRM_PRIME) {
+            av_frame_unref(resultFrame);
+            av_frame_move_ref(resultFrame, decodeFrame);
+            if (m_decoder_context->width > 0)
+                resultFrame->width = m_decoder_context->width;
+            if (m_decoder_context->height > 0)
+                resultFrame->height = m_decoder_context->height;
+        } else
+#endif
+        {
         av_frame_unref(resultFrame);
 #if defined(PLATFORM_IOS)
         // VideoToolbox refused the stream and FFmpeg decoded this picture
@@ -546,6 +561,7 @@ AVFrame* FFmpegVideoDecoder::get_frame(bool native_frame, int& decode_error) {
         }
 
         av_frame_copy_props(resultFrame, decodeFrame);
+        }
         }
 #endif
     } else {

@@ -14,6 +14,19 @@
 #include <cstdarg>
 #include <cstdint>
 #include <cstdio>
+#if defined(NXNOW_LINUX)
+#include "../zero_copy_policy.hpp"
+#include <EGL/egl.h>
+#include <EGL/eglext.h>
+#include <libavutil/hwcontext_drm.h>
+#include <SDL3/SDL.h>
+#include <cstring>
+#include <dlfcn.h>
+#include <vector>
+#ifndef GL_TEXTURE_EXTERNAL_OES
+#define GL_TEXTURE_EXTERNAL_OES 0x8D65
+#endif
+#endif
 
 static inline uint64_t LiGetMillis() {
     return std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -314,6 +327,330 @@ static bool use_core_shaders() {
     return version[0] == '3' || version[0] == '4';
 }
 
+#if defined(NXNOW_LINUX)
+namespace
+{
+using NxnowGlImageTargetTexture = void (*)(GLenum, void*);
+
+const char* kDrmVertexShader = R"glsl(
+attribute vec2 position;
+varying vec2 tex;
+void main() {
+    gl_Position = vec4(position, 0.0, 1.0);
+    tex = vec2(position.x * 0.5 + 0.5, 0.5 - position.y * 0.5);
+}
+)glsl";
+
+const char* kDrmFragmentShader = R"glsl(
+#extension GL_OES_EGL_image_external : require
+precision mediump float;
+uniform samplerExternalOES picture;
+uniform highp vec4 uv_data;
+varying highp vec2 tex;
+void main() {
+    highp vec2 uv = (tex - uv_data.xy) * uv_data.zw;
+    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
+        gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+        return;
+    }
+    gl_FragColor = texture2D(picture, uv);
+}
+)glsl";
+
+constexpr std::uint32_t kDrmFormatNv12 = 0x3231564E;
+} // namespace
+
+bool GLVideoRenderer::initializeDrm() {
+    if (m_drm_initialized)
+        return !m_drm_failed;
+    m_drm_initialized = true;
+
+    EGLDisplay display = EGL_NO_DISPLAY;
+    const char* extensions = nullptr;
+    void* library = dlopen("libEGL.so.1", RTLD_NOW | RTLD_LOCAL);
+    if (!library)
+        library = dlopen("libEGL.so", RTLD_NOW | RTLD_LOCAL);
+    if (!library) {
+        brls::Logger::warning("GL: libEGL not found for dma-buf import");
+        m_drm_failed = true;
+        return false;
+    }
+    auto get_display = reinterpret_cast<EGLDisplay (*)()>(dlsym(library, "eglGetCurrentDisplay"));
+    auto query_string =
+        reinterpret_cast<const char* (*)(EGLDisplay, EGLint)>(dlsym(library, "eglQueryString"));
+    auto get_proc = reinterpret_cast<void* (*)(const char*)>(dlsym(library, "eglGetProcAddress"));
+    auto create_image = reinterpret_cast<PFNEGLCREATEIMAGEKHRPROC>(dlsym(library, "eglCreateImageKHR"));
+    auto destroy_image =
+        reinterpret_cast<PFNEGLDESTROYIMAGEKHRPROC>(dlsym(library, "eglDestroyImageKHR"));
+    if (get_proc) {
+        if (!create_image)
+            create_image = reinterpret_cast<PFNEGLCREATEIMAGEKHRPROC>(get_proc("eglCreateImageKHR"));
+        if (!destroy_image)
+            destroy_image =
+                reinterpret_cast<PFNEGLDESTROYIMAGEKHRPROC>(get_proc("eglDestroyImageKHR"));
+    }
+    if (!get_display || !query_string || !create_image || !destroy_image) {
+        brls::Logger::warning("GL: dma-buf import entry points missing");
+        m_drm_failed = true;
+        return false;
+    }
+    display = get_display();
+    if (display == EGL_NO_DISPLAY) {
+        brls::Logger::warning("GL: no EGL display for dma-buf import");
+        m_drm_failed = true;
+        return false;
+    }
+    extensions = query_string(display, EGL_EXTENSIONS);
+    if (!extensions || !std::strstr(extensions, "EGL_EXT_image_dma_buf_import")) {
+        brls::Logger::warning("GL: EGL_EXT_image_dma_buf_import missing");
+        m_drm_failed = true;
+        return false;
+    }
+    m_drm_modifiers = std::strstr(extensions, "EGL_EXT_image_dma_buf_import_modifiers") != nullptr;
+    auto image_target = reinterpret_cast<NxnowGlImageTargetTexture>(
+        SDL_GL_GetProcAddress("glEGLImageTargetTexture2DOES"));
+    if (!image_target && get_proc)
+        image_target =
+            reinterpret_cast<NxnowGlImageTargetTexture>(get_proc("glEGLImageTargetTexture2DOES"));
+    if (!image_target) {
+        brls::Logger::warning("GL: glEGLImageTargetTexture2DOES missing");
+        m_drm_failed = true;
+        return false;
+    }
+    m_drm_display = display;
+    m_egl_create_image = reinterpret_cast<void*>(create_image);
+    m_egl_destroy_image = reinterpret_cast<void*>(destroy_image);
+    m_gl_image_target = reinterpret_cast<void*>(image_target);
+
+    GLuint vertex = glCreateShader(GL_VERTEX_SHADER);
+    GLuint fragment = glCreateShader(GL_FRAGMENT_SHADER);
+    glShaderSource(vertex, 1, &kDrmVertexShader, nullptr);
+    glCompileShader(vertex);
+    check_shader(vertex);
+    glShaderSource(fragment, 1, &kDrmFragmentShader, nullptr);
+    glCompileShader(fragment);
+    check_shader(fragment);
+    m_drm_program = glCreateProgram();
+    glAttachShader(m_drm_program, vertex);
+    glAttachShader(m_drm_program, fragment);
+    glBindAttribLocation(m_drm_program, 0, "position");
+    glLinkProgram(m_drm_program);
+    GLint linked = 0;
+    glGetProgramiv(m_drm_program, GL_LINK_STATUS, &linked);
+    glDeleteShader(vertex);
+    glDeleteShader(fragment);
+    if (!linked) {
+        brls::Logger::warning("GL: dma-buf shader failed to link");
+        m_drm_failed = true;
+        return false;
+    }
+    m_drm_picture_uniform = glGetUniformLocation(m_drm_program, "picture");
+    m_drm_uv_uniform = glGetUniformLocation(m_drm_program, "uv_data");
+
+    glGenTextures(1, &m_drm_texture);
+    glBindTexture(GL_TEXTURE_EXTERNAL_OES, m_drm_texture);
+    glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+    glGenBuffers(1, &m_drm_vbo);
+    glGenVertexArrays(1, &m_drm_vao);
+    glBindVertexArray(m_drm_vao);
+    glBindBuffer(GL_ARRAY_BUFFER, m_drm_vbo);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+    const GLint position = glGetAttribLocation(m_drm_program, "position");
+    if (position >= 0) {
+        glEnableVertexAttribArray(position);
+        glVertexAttribPointer(position, 2, GL_FLOAT, GL_FALSE, 0, nullptr);
+    }
+    glBindVertexArray(0);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    glBindTexture(GL_TEXTURE_EXTERNAL_OES, 0);
+
+    brls::Logger::info("GL: dma-buf zero-copy available (modifiers={})", m_drm_modifiers);
+    return true;
+}
+
+bool GLVideoRenderer::attachDrmFrame(AVFrame* frame) {
+    const auto* description = reinterpret_cast<const AVDRMFrameDescriptor*>(frame->data[0]);
+    if (!description || description->nb_layers < 1)
+        return false;
+    const auto& layer = description->layers[0];
+    if (layer.format != kDrmFormatNv12 || layer.nb_planes < 2)
+        return false;
+    const auto& first = layer.planes[0];
+    const auto& second = layer.planes[1];
+    if (first.object_index >= description->nb_objects || second.object_index >= description->nb_objects)
+        return false;
+    const auto& first_object = description->objects[first.object_index];
+    const auto& second_object = description->objects[second.object_index];
+    if (!m_drm_modifiers && (first_object.format_modifier != 0 || second_object.format_modifier != 0))
+        return false;
+
+    const int width = frame->width;
+    const int height = frame->height;
+    if (width <= 0 || height <= 0)
+        return false;
+
+    std::vector<EGLint> attributes {
+        EGL_WIDTH, width, EGL_HEIGHT, height,
+        EGL_LINUX_DRM_FOURCC_EXT, static_cast<EGLint>(kDrmFormatNv12),
+        EGL_DMA_BUF_PLANE0_FD_EXT, first_object.fd,
+        EGL_DMA_BUF_PLANE0_OFFSET_EXT, static_cast<EGLint>(first.offset),
+        EGL_DMA_BUF_PLANE0_PITCH_EXT, static_cast<EGLint>(first.pitch),
+        EGL_DMA_BUF_PLANE1_FD_EXT, second_object.fd,
+        EGL_DMA_BUF_PLANE1_OFFSET_EXT, static_cast<EGLint>(second.offset),
+        EGL_DMA_BUF_PLANE1_PITCH_EXT, static_cast<EGLint>(second.pitch)};
+    if (m_drm_modifiers) {
+        attributes.push_back(EGL_DMA_BUF_PLANE0_MODIFIER_LO_EXT);
+        attributes.push_back(static_cast<EGLint>(first_object.format_modifier & 0xFFFFFFFFu));
+        attributes.push_back(EGL_DMA_BUF_PLANE0_MODIFIER_HI_EXT);
+        attributes.push_back(static_cast<EGLint>(first_object.format_modifier >> 32));
+        attributes.push_back(EGL_DMA_BUF_PLANE1_MODIFIER_LO_EXT);
+        attributes.push_back(static_cast<EGLint>(second_object.format_modifier & 0xFFFFFFFFu));
+        attributes.push_back(EGL_DMA_BUF_PLANE1_MODIFIER_HI_EXT);
+        attributes.push_back(static_cast<EGLint>(second_object.format_modifier >> 32));
+    }
+    attributes.push_back(EGL_YUV_COLOR_SPACE_HINT_EXT);
+    attributes.push_back(EGL_ITU_REC601_EXT);
+    attributes.push_back(EGL_SAMPLE_RANGE_HINT_EXT);
+    attributes.push_back(EGL_YUV_NARROW_RANGE_EXT);
+    attributes.push_back(EGL_NONE);
+
+    const auto create = reinterpret_cast<PFNEGLCREATEIMAGEKHRPROC>(m_egl_create_image);
+    EGLImageKHR image = create(static_cast<EGLDisplay>(m_drm_display), EGL_NO_CONTEXT,
+                               EGL_LINUX_DMA_BUF_EXT, static_cast<EGLClientBuffer>(nullptr),
+                               attributes.data());
+    if (image == EGL_NO_IMAGE_KHR)
+        return false;
+    glBindTexture(GL_TEXTURE_EXTERNAL_OES, m_drm_texture);
+    reinterpret_cast<NxnowGlImageTargetTexture>(m_gl_image_target)(GL_TEXTURE_EXTERNAL_OES, image);
+    reinterpret_cast<PFNEGLDESTROYIMAGEKHRPROC>(m_egl_destroy_image)(
+        static_cast<EGLDisplay>(m_drm_display), image);
+    glBindTexture(GL_TEXTURE_EXTERNAL_OES, 0);
+    return true;
+}
+
+void GLVideoRenderer::drawDrmLatest(int width, int height, AVFrame* frame, uint64_t generation) {
+    if (m_drm_failed) {
+        nxnow::video::DisableZeroCopy();
+        return;
+    }
+    if (!initializeDrm()) {
+        nxnow::video::DisableZeroCopy();
+        return;
+    }
+
+    const bool upload = generation != 0 && generation != m_drm_uploaded_generation;
+    if (upload) {
+        if (!attachDrmFrame(frame)) {
+            brls::Logger::warning("GL: dma-buf import failed; copying frames instead");
+            nxnow::video::DisableZeroCopy();
+            return;
+        }
+        m_drm_uploaded_generation = generation;
+        m_unique_frame_count++;
+    }
+    if (!m_drm_first_logged) {
+        m_drm_first_logged = true;
+        brls::Logger::info("GL: dma-buf zero-copy frame {}x{}", frame->width, frame->height);
+    }
+
+    const uint64_t before_render = LiGetMillis();
+    GLint viewport[4] = {0, 0, width, height};
+    glGetIntegerv(GL_VIEWPORT, viewport);
+#if defined(NXNOW_MOBILE)
+    const GLint inset_left = static_cast<GLint>(std::lround(brls::Application::contentInsetLeft));
+    const GLint inset_top = static_cast<GLint>(std::lround(brls::Application::contentInsetTop));
+    const GLint inset_right = static_cast<GLint>(std::lround(brls::Application::contentInsetRight));
+    const GLint inset_bottom = static_cast<GLint>(std::lround(brls::Application::contentInsetBottom));
+    glViewport(viewport[0] + inset_left, viewport[1] + inset_bottom,
+               std::max(1, viewport[2] - inset_left - inset_right),
+               std::max(1, viewport[3] - inset_top - inset_bottom));
+#else
+    glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+#endif
+    glDisable(GL_SCISSOR_TEST);
+    glDisable(GL_STENCIL_TEST);
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_CULL_FACE);
+    glDisable(GL_BLEND);
+
+    glClearColor(0, 0, 0, 1);
+    glClear(GL_COLOR_BUFFER_BIT);
+    glUseProgram(m_drm_program);
+    glBindVertexArray(m_drm_vao);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_EXTERNAL_OES, m_drm_texture);
+    glUniform1i(m_drm_picture_uniform, 0);
+
+    const float frame_aspect = static_cast<float>(frame->height) / static_cast<float>(frame->width);
+    const float screen_aspect = static_cast<float>(height) / static_cast<float>(width);
+    if (frame_aspect > screen_aspect) {
+        const float multiplier = frame_aspect / screen_aspect;
+        glUniform4f(m_drm_uv_uniform, 0.5f - 0.5f * (1.0f / multiplier), 0.0f, multiplier, 1.0f);
+    } else {
+        const float multiplier = screen_aspect / frame_aspect;
+        glUniform4f(m_drm_uv_uniform, 0.0f, 0.5f - 0.5f * (1.0f / multiplier), 1.0f, multiplier);
+    }
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    m_rendered_frame_count++;
+
+    glBindTexture(GL_TEXTURE_EXTERNAL_OES, 0);
+    glBindVertexArray(0);
+    glUseProgram(0);
+    glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+    glEnable(GL_BLEND);
+
+    const auto render_time = LiGetMillis() - before_render;
+    if (!m_video_render_stats_progress.rendered_frames)
+        m_video_render_stats_progress.measurement_start_timestamp = before_render;
+    timeCount += render_time;
+    m_video_render_stats_progress.total_render_time += render_time;
+    m_video_render_stats_progress.rendered_frames++;
+
+    const int time_interval = 200;
+    if (timeCount >= time_interval) {
+        m_video_render_stats_cache = m_video_render_stats_progress;
+        m_video_render_stats_progress = {};
+        const uint64_t now = LiGetMillis();
+        m_video_render_stats_cache.rendered_fps =
+            static_cast<float>(m_video_render_stats_cache.rendered_frames) /
+            (static_cast<float>(now - m_video_render_stats_cache.measurement_start_timestamp) / 1000);
+        m_video_render_stats_cache.rendering_time =
+            static_cast<float>(m_video_render_stats_cache.total_render_time) /
+            static_cast<float>(m_video_render_stats_cache.rendered_frames);
+        timeCount -= time_interval;
+    }
+}
+
+void GLVideoRenderer::releaseDrmResources() {
+    if (m_drm_texture) {
+        glDeleteTextures(1, &m_drm_texture);
+        m_drm_texture = 0;
+    }
+    if (m_drm_program) {
+        glDeleteProgram(m_drm_program);
+        m_drm_program = 0;
+    }
+    if (m_drm_vbo) {
+        glDeleteBuffers(1, &m_drm_vbo);
+        m_drm_vbo = 0;
+    }
+    if (m_drm_vao) {
+        glDeleteVertexArrays(1, &m_drm_vao);
+        m_drm_vao = 0;
+    }
+    m_drm_initialized = false;
+    m_drm_failed = false;
+    m_drm_first_logged = false;
+    m_drm_uploaded_generation = 0;
+    m_drm_picture_uniform = -1;
+    m_drm_uv_uniform = -1;
+}
+#endif
+
 GLVideoRenderer::~GLVideoRenderer() {
 
 #ifndef _WIN32
@@ -353,6 +690,9 @@ void GLVideoRenderer::releaseGlResources() {
 
     m_is_initialized = false;
     m_frame_format = -1;
+#if defined(NXNOW_LINUX)
+    releaseDrmResources();
+#endif
     m_frame_width = 0;
     m_frame_height = 0;
     m_screen_width = 0;
@@ -599,6 +939,13 @@ void GLVideoRenderer::drawLatest(NVGcontext* vg, int width, int height,
                                  AVFrame* frame, int imageFormat, uint64_t generation) {
     (void)vg;
     (void)imageFormat;
+
+#if defined(NXNOW_LINUX)
+    if (frame && frame->format == AV_PIX_FMT_DRM_PRIME) {
+        drawDrmLatest(width, height, frame, generation);
+        return;
+    }
+#endif
 
     if (!m_video_render_stats_progress.rendered_frames) {
         m_video_render_stats_progress.measurement_start_timestamp = LiGetMillis();

@@ -51,6 +51,31 @@ class GLVideoRenderer : public IVideoRenderer {
 #endif
     }
 
+    #if defined(NXNOW_LINUX)
+    // RK3566: the VPU's NV12 dma-buf is imported into an EGL external texture
+    // and sampled by the driver, so no pixel is copied on the CPU.
+    void drawDrmLatest(int width, int height, AVFrame* frame, uint64_t generation);
+    bool initializeDrm();
+    bool attachDrmFrame(AVFrame* frame);
+    void releaseDrmResources();
+
+    bool m_drm_initialized = false;
+    bool m_drm_failed = false;
+    bool m_drm_modifiers = false;
+    bool m_drm_first_logged = false;
+    GLuint m_drm_program = 0;
+    GLuint m_drm_texture = 0;
+    GLuint m_drm_vao = 0;
+    GLuint m_drm_vbo = 0;
+    GLint m_drm_picture_uniform = -1;
+    GLint m_drm_uv_uniform = -1;
+    void* m_drm_display = nullptr;
+    void* m_egl_create_image = nullptr;
+    void* m_egl_destroy_image = nullptr;
+    void* m_gl_image_target = nullptr;
+    uint64_t m_drm_uploaded_generation = 0;
+#endif
+
     bool m_is_initialized = false;
     GLuint m_texture_id[PLANES_NUM_MAX] = {0, 0, 0};
     GLint m_texture_uniform[PLANES_NUM_MAX] = {-1, -1, -1};
