@@ -1,0 +1,134 @@
+# NxNow on RK3566 / KNULLI — port notes
+
+Living document for adapting NxNow to the RK3566 handheld build (KNULLI /
+ROCKNIX), with hardware H.264 decode planned after the app runs in software.
+Work happens on the fork `Kronos256/NxNow-HWx`, branch `rk3566-hwdec`.
+
+## Target
+
+- Device: POWKIDDY RGB30 class, Rockchip RK3566, aarch64, Mali-G52, KNULLI /
+  ROCKNIX, kernel 7.3.5, Wayland.
+- Video: Hantro VPU `/dev/video0` (`rockchip,rk3568-vpu-dec`), V4L2 Request API,
+  S264 only (no HEVC in hardware — same limitation as the LunaONE build).
+- Runtime on the device: SDL2 2.32.10 and **SDL3 3.4.10**, EGL / GLESv2
+  (Mesa), GBM, DRM, FFmpeg 9 shared libs (avcodec 63), libcurl.
+
+## Decisions
+
+1. **UI/windowing path: the existing mobile path.** NxNow already builds for
+   iOS and Android with Borealis on **SDL3 + OpenGL ES** (`cmake/mobile.cmake`,
+   `NXNOW_MOBILE`, `USE_GL_RENDERER`). That is the closest thing to a Linux
+   desktop/handheld target and reuses the most code. A new `PLATFORM_LINUX`
+   target mirrors `mobile.cmake` instead of porting the Deko3D/libnx path.
+2. **Software decode first.** Get the app building, running and streaming with
+   FFmpeg's software H.264 decoder, then add the RK3566 hardware path
+   (FFmpeg `v4l2request` hwaccel + drm_prime, or a direct V4L2 Request decoder
+   — decided later; see the LunaONE work).
+3. **Branding and paths.** Port directory `/storage/roms/ports/NxNow-HWx`
+   with `NxNow-HWx.sh`; private data under `/storage/roms/ports/NxNow-HWx/data`
+   (analogous to `Luna-HWx`). Upstream data names are kept where possible.
+4. **SDL3: link the device's library.** The target ships `libSDL3.so.0.4.10`.
+   Building SDL3's Wayland/KMSDRM backends for aarch64 needs target Wayland dev
+   libraries we do not have here, so we link against the device's `libSDL3.so`
+   with the vendored SDL3 headers. The vendored SDL3 is 3.4.20 (same 3.4
+   series). Risk: a 3.4.20 symbol missing from 3.4.10 at link time; if that
+   happens, build the vendored SDL3 for aarch64 instead.
+
+## Repository layout (what this port adds)
+
+- `scripts/linux/build-deps.sh` — builds NxNow's C libraries for Linux aarch64
+  from the vendored sources (`third_party/mobile`, `extern/libpeer/third_party`),
+  adapted from `scripts/mobile/build-deps-android.sh`. Static libraries:
+  mbedtls, cJSON, libsrtp2, usrsctp, opus, jansson, curl, FFmpeg 8.0.4.
+- `cmake/linux.cmake` — the Linux target, modeled on `cmake/mobile.cmake`
+  (planned; see status).
+- `PLATFORM_LINUX` option in `CMakeLists.txt`.
+
+Build products and the dependency prefix live outside the repository, under
+`R:\Opencode\NxNowHWx\build\linux` on the workstation.
+
+## Dependencies
+
+- Cross compiler: `aarch64-linux-gnu-gcc/g++` (Ubuntu 24.04, GCC 13.3),
+  the same toolchain used by the LunaONE build.
+- mbedtls's code generators need Python `jsonschema` and `jinja2` in the build
+  environment (installed with `apt` on the build host).
+- SDL3: vendored 3.4.20 headers + the device's `libSDL3.so.0.4.10` copied into
+  the dependency prefix so CMake can link.
+
+## Build and run
+
+1. **Dependencies (once).** In WSL, run the dep build; it installs the static
+   libraries into the prefix:
+
+   ```sh
+   scripts/linux/build-deps.sh /path/to/work /path/to/prefix
+   ```
+
+   Then copy SDL3 in: the vendored 3.4.20 headers and the device's
+   `libSDL3.so.0.4.10` (see `prepare_sdl3.sh` used on the build host).
+
+2. **The app.**
+
+   ```sh
+   NXNOW_LINUX_DEPS=/path/to/prefix scripts/linux/build.sh
+   ```
+
+   `build.sh` passes `scripts/linux/toolchain.cmake`, `-DPLATFORM_LINUX=ON` and
+   the dependency prefix; the build lands in `build/linux/build/`.
+
+3. **Deploy layout** on the SD card:
+
+   ```
+   /storage/roms/ports/NxNow-HWx.sh          the launcher
+   /storage/roms/ports/NxNow-HWx/NxNow       the binary
+   /storage/roms/ports/NxNow-HWx/resources/  fonts, i18n, certs, images
+   /storage/roms/ports/NxNow-HWx/data/       account, settings, logs (first run)
+   ```
+
+   The launcher (`scripts/linux/NxNow-HWx.sh`) sets `NXNOW_DATA_DIR`, applies
+   the system controller mapping like the LunaONE launcher, and defaults the
+   Wayland/SDL environment.
+
+## Progress log
+
+- [x] Clone `Kronos256/NxNow-HWx`, add `upstream`, create branch `rk3566-hwdec`.
+- [x] Survey the codebase and the mobile path; decide SDL3 + OpenGL ES.
+- [x] Check the device runtime (SDL3 3.4.10, GLES, FFmpeg 9, Hantro VPU).
+- [x] Add `scripts/linux/build-deps.sh` (aarch64 dependency prefix).
+- [x] Install `jsonschema`/`jinja2` for mbedtls generation; prepare SDL3
+      headers + device library in the prefix.
+- [ ] Build the aarch64 dependency prefix (in progress: mbedtls, cJSON,
+      libsrtp2 done; usrsctp/opus/jansson/curl/FFmpeg next).
+- [ ] `cmake/linux.cmake` + `PLATFORM_LINUX` and first cross-build.
+- [ ] Linux platform shims: data directory, network status, no hardware decode
+      yet, resources from disk (no libromfs generator available).
+- [ ] Run on device: library, sign-in, stream with software decode.
+- [ ] Hardware H.264: V4L2 Request (Hantro) + zero-copy path, with fallback.
+
+## Build gotchas
+
+- **CRLF checkout vs `sed`.** The workstation clones with CRLF, so `sed`
+  patterns anchored with `$` (mbedtls config `#define`s, usrsctp's
+  `#define __SWITCH__ 1`) silently miss. The dep script normalises line
+  endings (`s/\r$//`) before patching. Missing the usrsctp one leaves
+  `__SWITCH__` defined and the build stops; missing the mbedtls one leaves
+  session tickets on, which curl 8.16 expects to be off (mbedtls 3.4 here).
+- **CMake resolved a stale cross tool path.** Passing bare `aarch64-linux-gnu-ar`
+  made CMake cache a path under the LunaONE tree; the dep script now resolves
+  every tool to an absolute path with `command -v`.
+- **SDL3 target.** Borealis builds its bundled SDL3 unless `SDL3::SDL3` already
+  exists, so the Linux CMake must define that imported target from the device
+  library before `add_subdirectory(extern/borealis/library)`.
+
+## Notes / open questions
+
+- `libromfs` needs a host `libromfs-generator` that is not in the tree. The
+  mobile path embeds resources; for Linux we plan to read `resources/` from
+  disk in `mobile::BundledFile` instead (used only for the CA bundle and the
+  UI fonts).
+- `app_paths` uses `sdmc:/switch/NXNow`; the mobile path `chdir`s into a private
+  folder so those become relative. Linux needs its own data directory
+  (`/storage/roms/ports/NxNow-HWx/data`) and a clean layout.
+- Platform macros to add: `PLATFORM_LINUX` / `NXNOW_LINUX`, branching beside
+  `NXNOW_MOBILE` where the SDL3 code assumes iOS/Android.
