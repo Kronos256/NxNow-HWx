@@ -42,6 +42,10 @@ set_target_properties(SDL3::SDL3 PROPERTIES
 add_library(SDL3::SDL3main INTERFACE IMPORTED)
 set_target_properties(SDL3::SDL3main PROPERTIES INTERFACE_LINK_LIBRARIES SDL3::SDL3)
 
+# Resources load as ../resources/ because the app enters its data folder at
+# start-up, as on the phones; this keeps Borealis's own resource lookups working.
+set(BRLS_RESOURCES_DIR ".." CACHE STRING "Borealis resources directory" FORCE)
+
 add_subdirectory(extern/borealis/library)
 
 # libpeer (WebRTC), compiled directly against the prebuilt mbedtls, libsrtp,
@@ -94,11 +98,24 @@ add_executable(NxNow ${NXNOW_SOURCES})
 set_target_properties(NxNow PROPERTIES OUTPUT_NAME NxNow)
 
 # No libromfs generator for the handheld: the resources ship next to the
-# binary instead.
+# binary instead. The Mozilla CA list is injected as certs/cacert.pem exactly
+# as the mobile build does (mbedtls cannot read the system store, and
+# http_client loads certs/cacert.pem from the resources).
+file(GLOB NXNOW_CA_BUNDLES "${CMAKE_SOURCE_DIR}/third_party/mobile/cacert-*.pem")
+list(SORT NXNOW_CA_BUNDLES)
+if (NXNOW_CA_BUNDLES)
+    list(GET NXNOW_CA_BUNDLES -1 NXNOW_CA_BUNDLE)
+endif ()
 add_custom_command(TARGET NxNow POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         "${CMAKE_SOURCE_DIR}/resources"
         "$<TARGET_FILE_DIR:NxNow>/resources")
+if (NXNOW_CA_BUNDLES)
+    add_custom_command(TARGET NxNow POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:NxNow>/resources/certs"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${NXNOW_CA_BUNDLE}"
+            "$<TARGET_FILE_DIR:NxNow>/resources/certs/cacert.pem")
+endif ()
 
 target_include_directories(NxNow PRIVATE
     app/src

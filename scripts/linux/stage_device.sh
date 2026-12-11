@@ -39,6 +39,16 @@ ssh $NXNOW_SSH_OPTS "$NXNOW_DEVICE" \
 
 scp -r $NXNOW_SSH_OPTS "$NXNOW_RESOURCES" \
   "$NXNOW_DEVICE:'$NXNOW_PORT_DIR/resources'"
+
+# The mobile build injects Mozilla's CA list as certs/cacert.pem; do the same.
+ca_bundle=$(ls "$script_dir"/../../third_party/mobile/cacert-*.pem 2>/dev/null | sort | tail -n 1 || true)
+if [ -n "${ca_bundle:-}" ]; then
+  ssh $NXNOW_SSH_OPTS "$NXNOW_DEVICE" "mkdir -p '$NXNOW_PORT_DIR/resources/certs'"
+  scp $NXNOW_SSH_OPTS "$ca_bundle" \
+    "$NXNOW_DEVICE:'$NXNOW_PORT_DIR/resources/certs/cacert.pem'"
+else
+  echo "stage_device: no third_party/mobile/cacert-*.pem, HTTPS will fail" >&2
+fi
 scp $NXNOW_SSH_OPTS "$NXNOW_BINARY" \
   "$NXNOW_DEVICE:'$NXNOW_PORT_DIR/NxNow'"
 scp $NXNOW_SSH_OPTS "$launcher_src" \

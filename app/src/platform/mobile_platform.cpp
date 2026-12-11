@@ -37,12 +37,23 @@ namespace nxnow::mobile
 bool EnterDataDirectory(std::string& error)
 {
 #if defined(NXNOW_LINUX)
-    // KNULLI: create the data folder (the launcher sets NXNOW_DATA_DIR) but do
-    // not chdir into it. app_paths uses an absolute path, so the current
-    // directory stays the port folder and the resources/ tree loads normally.
+    // KNULLI: the data folder is the working directory, exactly as on the
+    // phones, so the "sdmc:/switch/NXNow/..." paths keep working. Borealis reads
+    // resources from ../resources (BRLS_RESOURCES_DIR) and BundledFile from
+    // SDL_GetBasePath, so both still resolve.
     const char* env = std::getenv("NXNOW_DATA_DIR");
     const std::string path = (env && *env) ? env : "/storage/roms/ports/NxNow-HWx/data";
     if (mkdir(path.c_str(), 0755) != 0 && errno != EEXIST)
+    {
+        error = std::string("cannot create the data folder: ") + std::strerror(errno);
+        return false;
+    }
+    if (chdir(path.c_str()) != 0)
+    {
+        error = std::string("cannot enter the data folder: ") + std::strerror(errno);
+        return false;
+    }
+    if (mkdir("sdmc:", 0700) != 0 && errno != EEXIST)
     {
         error = std::string("cannot create the data folder: ") + std::strerror(errno);
         return false;

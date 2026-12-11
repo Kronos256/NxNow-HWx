@@ -105,8 +105,27 @@ resources load, and the library/sign-in screen renders.
 
 ![NxNow on the RK3566](images/nxnow-rk3566.png)
 
-Not done yet: signing in and streaming (needs a GeForce NOW account) and the
-hardware H.264 decoder. See [HW-DECODE-PLAN.md](HW-DECODE-PLAN.md).
+**QR sign-in works**: the app writes its device id, requests a device code over
+HTTPS, shows the QR and the user code, and polls for approval. Completing it
+needs a GeForce NOW account.
+
+![QR sign-in on the RK3566](images/nxnow-qr.png)
+
+Not done yet: streaming (needs an account) and the hardware H.264 decoder. See
+[HW-DECODE-PLAN.md](HW-DECODE-PLAN.md).
+
+## Parity notes (mobile behaviour kept on Linux)
+
+- **Data layout.** The app enters `NXNOW_DATA_DIR` (default
+  `/storage/roms/ports/NxNow-HWx/data`) and keeps the phones' relative
+  `sdmc:/switch/NXNow/...` layout, because parts of the upstream code hardcode
+  those paths. Borealis resources are compiled as `../resources/` and
+  `BundledFile` uses `SDL_GetBasePath()`, so both still resolve from the data
+  folder.
+- **CA bundle.** The mobile build injects Mozilla's list as
+  `resources/certs/cacert.pem`; `cmake/linux.cmake` copies
+  `third_party/mobile/cacert-*.pem` there and `stage_device.sh` deploys it.
+  Without it `ConfigureHttpTls` refuses every request (sign-in included).
 
 ## Progress log
 
@@ -117,10 +136,11 @@ hardware H.264 decoder. See [HW-DECODE-PLAN.md](HW-DECODE-PLAN.md).
       prefix (mbedtls, cJSON, libsrtp2, usrsctp, opus, jansson, curl, FFmpeg
       8.0.4) against the device's SDL3/EGL/GLES libraries.
 - [x] `cmake/linux.cmake` + `PLATFORM_LINUX` and the first cross-build.
-- [x] Linux platform shims: absolute data folder, resources read from disk,
+- [x] Linux platform shims: mobile data layout, resources from disk, CA bundle,
       network status, no hardware decode yet.
 - [x] Runs on the device: the library/sign-in screen renders (screenshot above).
-- [ ] Sign in and stream with the software decoder (needs an NVIDIA account).
+- [x] QR sign-in flow works (QR + device code; polling for approval).
+- [ ] Stream with the software decoder (needs an NVIDIA account).
 - [ ] Hardware H.264: V4L2 Request (Hantro) + zero-copy path, with fallback.
 
 ## Build gotchas
