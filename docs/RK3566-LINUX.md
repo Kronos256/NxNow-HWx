@@ -156,18 +156,20 @@ Not done yet: streaming (needs an account) and the hardware H.264 decoder. See
 - **Settings › Streaming** has three rows, applied when a game starts:
   **Hardware decoding** (on = Hantro VPU, off = software), **Zero-copy**
   (on = import the dma-buf, off = copy the frames) and **Smooth frame pacing**.
-  Hardware decoding and zero-copy default to on; smooth pacing defaults to on
-  on Linux.
+  Hardware decoding and zero-copy default to on; smooth pacing defaults to off.
 - **Frame pacing**: with zero-copy the app-side frame is ~2.4 ms and the rest of
   the ~16.5 ms is the compositor's vblank wait, so the remaining judder is the
   ready-picture queue dropping a decoded picture every ~100 ms to trim a
   backlog (Moonlight has the same symptom and its own pacing options). **Smooth
   frame pacing** holds the extra pictures instead, so every picture is shown
-  once, at about one frame of extra latency; the queue gets one more slot so
-  ordinary jitter bursts are absorbed. Turn it off for the lowest latency. The
-  EGL import is *not* cached (see the revert note below): the Hantro rotates
-  its capture buffers, so a per-buffer image cache both misses and risks
-  sampling a freed buffer.
+  once — but on the device the queue then sits at its full depth (3-4 pictures,
+  ~35-50 ms), and because the source still arrives in bursts it keeps
+  overflow-dropping at a similar rate. The trade was not worth it, so it is off
+  by default; the stats overlay now shows the queue depth next to PING (PING is
+  only the network round trip and does not include this). The EGL import is
+  *not* cached (see the revert note below): the Hantro rotates its capture
+  buffers, so a per-buffer image cache both misses and risks sampling a freed
+  buffer.
 
 ## Progress log
 
@@ -190,12 +192,16 @@ Not done yet: streaming (needs an account) and the hardware H.264 decoder. See
 - [x] Settings › Streaming toggles for **Hardware decoding** and
       **Zero-copy**, applied when a game starts.
 - [x] Added a **Smooth frame pacing** toggle (holds a picture instead of
-      dropping one to catch up; ~1 frame of extra latency), on by default on
-      Linux. The per-buffer EGL image cache was tried and reverted: the Hantro
+      dropping one to catch up). Tested on the device: it keeps the queue full
+      (3-4 pictures, ~35-50 ms) and still overflow-drops at a similar rate, so
+      it defaults to **off**. The stats overlay now shows the queue depth.
+- [ ] The per-buffer EGL image cache was tried and reverted: the Hantro
       rotates its buffers, so it missed almost every frame.
-- [ ] Confirm on the device whether smooth pacing is smoother than the default
-      drop-to-catch-up, and keep the better default (check the stats overlay:
-      fps, frame timing drop/overflow counts, latency).
+- [ ] Remaining judder: with the queue trimmed to ~1 picture and the app-side
+      frame at ~2.4 ms, the late frames are the compositor taking an extra
+      vblank (KWin assumes eglSwapBuffers blocks until vblank, but with Mesa
+      it does not, so compositing is not vblank-synced). That is outside the
+      app.
 
 ## Build gotchas
 

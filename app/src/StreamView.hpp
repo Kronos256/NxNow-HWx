@@ -348,6 +348,7 @@ private:
     float presented_fps_ = 0.0f;
     float stream_bitrate_mbps_ = 0.0f;
     int network_rtt_ms_ = -1;
+    int frame_queue_depth_ = 0;
     StreamNetworkCounters network_counters_ {};
     bool free_tier_session_ = false;
     bool five_minute_warning_shown_ = false;

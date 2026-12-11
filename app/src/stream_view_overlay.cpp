@@ -1,5 +1,6 @@
 #include "localization.hpp"
 #include "StreamView.hpp"
+#include "stream/ffmpeg/AVFrameHolder.hpp"
 #include "ui_theme.hpp"
 
 #include <algorithm>
@@ -79,6 +80,8 @@ void StreamView::UpdatePerformanceCounter() {
             delta(counters.access_unit_bytes, previous_video_counters_.access_unit_bytes)) *
             scale * 8.0f / 1000000.0f;
         network_rtt_ms_ = session_ ? session_->get_network_rtt_ms() : -1;
+        frame_queue_depth_ =
+            static_cast<int>(AVFrameHolder::instance().getFrameQueueSize());
         network_counters_ =
             session_ ? session_->get_network_counters() : StreamNetworkCounters {};
         previous_video_counters_ = counters;
@@ -112,6 +115,10 @@ void StreamView::DrawPerformanceOverlay(NVGcontext* vg, float x, float y) {
             presented_fps_, stream_bitrate_mbps_);
     }
 
+    // The queue holds decoded pictures waiting for the vertical refresh; its
+    // depth is the extra presentation latency the PING figure does not show.
+    const std::string text_line =
+        std::string(text) + "     QUEUE  " + std::to_string(frame_queue_depth_);
     const int battery = CurrentBatteryLevel();
     const bool has_battery = battery >= 0 && battery <= 100;
     std::string battery_text = nxnow::Tr("Battery") + " " + (has_battery ? std::to_string(battery) + "%" : "—") + "     ";
@@ -120,7 +127,7 @@ void StreamView::DrawPerformanceOverlay(NVGcontext* vg, float x, float y) {
     if (!has_battery)
         battery_text.clear();
 #endif
-    const std::string line = std::string(text) + "     " + battery_text +
+    const std::string line = text_line + "     " + battery_text +
         nxnow::Tr(nxnow::input::InputModeLabel(launcher_mouse_.mouse_mode()));
     const float box_width = nxnow::ui::TextWidth(line, 18, nxnow::ui::FontRole::Body) + 40;
     const float box_x = x + 16.0f;
