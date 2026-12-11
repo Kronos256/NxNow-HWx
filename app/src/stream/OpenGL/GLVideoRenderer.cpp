@@ -663,22 +663,16 @@ void GLVideoRenderer::drawDrmLatest(int width, int height, AVFrame* frame, uint6
     }
 
     if (interval_us > 20000)
-        render_diag_log(
-            "slow_present interval_us=%lld attach_us=%lld render_us=%lld outside_us=%lld generation=%llu",
-            static_cast<long long>(interval_us), static_cast<long long>(attach_us),
-            static_cast<long long>(render_us), static_cast<long long>(outside_us),
-            static_cast<unsigned long long>(generation));
+        brls::Logger::info(
+            "slow_present interval_us={} attach_us={} render_us={} outside_us={} generation={}",
+            interval_us, attach_us, render_us, outside_us, generation);
     window_frames++;
     if (window_frames >= 300) {
-        render_diag_log(
-            "drm_timing n=%llu intervalAvg=%lld intervalMax=%lld attachMax=%lld renderMax=%lld outsideAvg=%lld outsideMax=%lld slow20=%llu slow33=%llu",
-            static_cast<unsigned long long>(window_frames),
-            static_cast<long long>(interval_sum_us / static_cast<int64_t>(window_frames)),
-            static_cast<long long>(interval_max_us), static_cast<long long>(attach_max_us),
-            static_cast<long long>(render_max_us),
-            static_cast<long long>(outside_sum_us / static_cast<int64_t>(window_frames)),
-            static_cast<long long>(outside_max_us), static_cast<unsigned long long>(slow20),
-            static_cast<unsigned long long>(slow33));
+        brls::Logger::info(
+            "drm_timing n={} intervalAvg={} intervalMax={} attachMax={} renderMax={} outsideAvg={} outsideMax={} slow20={} slow33={}",
+            window_frames, interval_sum_us / static_cast<int64_t>(window_frames), interval_max_us,
+            attach_max_us, render_max_us, outside_sum_us / static_cast<int64_t>(window_frames),
+            outside_max_us, slow20, slow33);
         window_frames = 0;
         interval_sum_us = 0;
         interval_max_us = 0;
