@@ -137,19 +137,25 @@ Not done yet: streaming (needs an account) and the hardware H.264 decoder. See
   `third_party/mobile/cacert-*.pem` there and `stage_device.sh` deploys it.
   Without it `ConfigureHttpTls` refuses every request (sign-in included).
 
-## Hardware H.264 (first pass)
+## Hardware H.264 and zero-copy
 
 - `scripts/linux/build-ffmpeg-v4l2.sh` builds FFmpeg 9.0 with ROCKNIX's V4L2
   Request patch (`h264_v4l2request`, `--enable-v4l2-request`) plus swresample
   and the H.264/HEVC/AV1 software fallbacks; `install-ffmpeg-v4l2.sh` swaps it
   into the dependency prefix.
-- `FFmpegVideoDecoder` now selects `AV_HWDEVICE_TYPE_V4L2REQUEST` for H.264
-  when a `/dev/media*` node exists (one thread, four extra frames), and the
-  existing HW→SW transfer hands NV12 pictures to `GLVideoRenderer`'s upload
-  path. The VPU decodes; only the present is a CPU copy.
-- Zero-copy (importing the dma-buf into an EGL external texture) is the next
-  step if the copy path cannot hold 1080p60; see
-  [HW-DECODE-PLAN.md](HW-DECODE-PLAN.md).
+- `FFmpegVideoDecoder` selects `AV_HWDEVICE_TYPE_V4L2REQUEST` for H.264 when a
+  `/dev/media*` node exists (one thread, four extra frames).
+- **Zero-copy**: the decoder keeps the Hantro's DRM PRIME frames and
+  `GLVideoRenderer` imports the NV12 dma-buf into an EGL external texture
+  (plane fd/offset/pitch + modifiers, BT.601/narrow-range hints) and draws it
+  with an external-OES shader. No pixel is copied on the CPU. Confirmed on the
+  RGB30 (`GL: dma-buf zero-copy available (modifiers=true)`,
+  `GL: dma-buf zero-copy frame 1920x1080`) at close to 60 fps. If an import
+  fails, zero-copy is disabled for the session and the decoder copies frames
+  again.
+- **Settings › Streaming** has two rows, applied when a game starts:
+  **Hardware decoding** (on = Hantro VPU, off = software) and **Zero-copy**
+  (on = import the dma-buf, off = copy the frames). Both default to on.
 
 ## Progress log
 
@@ -167,8 +173,12 @@ Not done yet: streaming (needs an account) and the hardware H.264 decoder. See
 - [x] Stream with the software decoder works (user test: ~4-7 fps at 1080p60).
 - [x] Hardware H.264 first pass: patched FFmpeg 9 `v4l2request` on the Hantro
       VPU; decoded frames transferred to NV12 for the existing GL upload.
-- [ ] Measure 1080p60 on the device; add the zero-copy EGL import if the copy
-      path is not enough.
+- [x] Zero-copy: the VPU's dma-buf is imported into an EGL external texture
+      (confirmed in the device log) and the stream runs close to 60 fps.
+- [x] Settings › Streaming toggles for **Hardware decoding** and
+      **Zero-copy**, applied when a game starts.
+- [ ] Reduce the occasional drops (check the stats overlay: fps, bitrate,
+      latency) once the toggles are confirmed on the device.
 
 ## Build gotchas
 
