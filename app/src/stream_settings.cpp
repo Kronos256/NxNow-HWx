@@ -323,6 +323,7 @@ StreamSettings LoadStreamSettings()
     if (JsonInt(root.get(), "audio_buffer_version", 0) < 1 && settings.audio_buffer_ms < 60)
         settings.audio_buffer_ms = 60;
     settings.video_backend = JsonField(root.get(), "video_backend", settings.video_backend);
+    settings.zero_copy = JsonBool(root.get(), "zero_copy", settings.zero_copy);
     settings.debug_diagnostics = JsonBool(root.get(), "debug_diagnostics", false);
     settings.stats_overlay_enabled = JsonBool(
         root.get(), "stats_overlay_enabled", settings.stats_overlay_enabled);
@@ -409,6 +410,7 @@ bool SaveStreamSettings(const StreamSettings& settings)
     json_object_set_new(
         root.get(), "microphone_enabled", json_boolean(clean.microphone_enabled));
     json_object_set_new(root.get(), "video_backend", json_string(clean.video_backend.c_str()));
+    json_object_set_new(root.get(), "zero_copy", json_boolean(clean.zero_copy));
     json_object_set_new(root.get(), "debug_diagnostics", json_boolean(clean.debug_diagnostics));
     json_object_set_new(
         root.get(), "stats_overlay_enabled", json_boolean(clean.stats_overlay_enabled));

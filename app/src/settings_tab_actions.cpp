@@ -207,6 +207,18 @@ bool SettingsTab::CycleVideoBackend(brls::View* view)
     return true;
 }
 
+#if defined(NXNOW_LINUX)
+bool SettingsTab::ToggleHardwareDecoding(brls::View* view)
+{
+    (void)view;
+    // The RK3566 Hantro VPU decodes H.264; "Software" forces the CPU decoder.
+    draft_settings_.video_backend =
+        draft_settings_.video_backend == "Software" ? "Auto" : "Software";
+    MarkDirty();
+    return true;
+}
+#endif
+
 std::string SettingsTab::ServerLocationValue() const
 {
     if (server_locations_loading_)

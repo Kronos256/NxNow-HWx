@@ -52,6 +52,9 @@ class SettingsTab : public brls::Box
     bool CycleVideoBackend(brls::View* view);
     bool CycleImageQuality(brls::View* view);
     bool ToggleStatsOverlay(brls::View* view);
+#if defined(NXNOW_LINUX)
+    bool ToggleHardwareDecoding(brls::View* view);
+#endif
     bool ToggleDiagnostics(brls::View* view);
     bool ChooseServerLocation(brls::View* view);
     bool RefreshServerLocations(brls::View* view);

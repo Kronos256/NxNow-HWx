@@ -33,6 +33,8 @@ struct StreamSettings
     // Off by default: the voice is sent only when the player turns it on.
     bool microphone_enabled = false;
     std::string video_backend = "Auto";
+    // RK3566: draw the decoder's dma-buf on the GPU without copying it.
+    bool zero_copy = true;
     bool debug_diagnostics = false;
     bool stats_overlay_enabled = false;
     std::string game_language = "Auto";

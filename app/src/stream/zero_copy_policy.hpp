@@ -18,6 +18,11 @@ inline bool ZeroCopyEnabled()
     return ZeroCopyState().load(std::memory_order_relaxed);
 }
 
+inline void SetZeroCopyEnabled(bool enabled)
+{
+    ZeroCopyState().store(enabled, std::memory_order_relaxed);
+}
+
 inline void DisableZeroCopy()
 {
     ZeroCopyState().store(false, std::memory_order_relaxed);

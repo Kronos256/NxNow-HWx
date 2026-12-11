@@ -5,6 +5,7 @@
 #include "startup_timeout_policy.hpp"
 #include "stream_thread_priority.hpp"
 #include "stream/ffmpeg/AVFrameHolder.hpp"
+#include "stream/zero_copy_policy.hpp"
 #include "borealis/core/logger.hpp"
 #include "internal.hpp"
 #if defined(PLATFORM_IOS)
@@ -133,6 +134,11 @@ WebRtcSession::WebRtcSession(
     auto_safe_mode_used_ = previous_nvdec_crash;
     const bool force_software = settings_.video_backend == "Software" ||
                                 previous_nvdec_crash;
+#if defined(NXNOW_LINUX)
+    // The setting decides whether the decoder keeps the VPU frame for the EGL
+    // import; a new session retries it even if a previous import disabled it.
+    nxnow::video::SetZeroCopyEnabled(settings_.zero_copy && !force_software);
+#endif
 #if defined(PLATFORM_IOS)
     // AV1, then H.265, then H.264, as far as the video chip goes. Only H.264
     // has a software decoder: the last resort.

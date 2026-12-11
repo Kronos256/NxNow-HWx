@@ -66,6 +66,16 @@ void SettingsTab::BuildStreamPage()
             return true;
         }));
 #endif
+#if defined(NXNOW_LINUX)
+    stream->addView(MakeOptionRow("Hardware decoding",
+        "Decodes H.264 on the RK3566's Hantro video processor instead of the CPU. Turn off to compare with software decoding.",
+        [this] { return draft_settings_.video_backend == "Software" ? "Disabled" : "Enabled"; },
+        [this](brls::View* view) { return ToggleHardwareDecoding(view); }));
+    stream->addView(MakeOptionRow("Zero-copy",
+        "Draws the decoder's buffer on the GPU without copying it through memory. Turn off if the picture is wrong.",
+        [this] { return draft_settings_.zero_copy ? "Enabled" : "Disabled"; },
+        [this](brls::View* view) { return ToggleOption(&StreamSettings::zero_copy); }));
+#endif
     content_container_->addView(stream);
 }
 
