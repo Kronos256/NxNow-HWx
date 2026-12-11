@@ -493,6 +493,18 @@ bool GLVideoRenderer::attachDrmFrame(AVFrame* frame) {
     if (width <= 0 || height <= 0)
         return false;
 
+    // The Hantro cycles a handful of capture buffers. The image maps the buffer
+    // memory, so when the same buffer comes back the texture still samples it
+    // and the new content shows through: recreating the image every frame
+    // occasionally cost several ms (a visible stutter).
+    const std::string key = std::to_string(first_object.fd) + ':' + std::to_string(first.offset) + ':' +
+                            std::to_string(first.pitch) + ':' + std::to_string(second_object.fd) + ':' +
+                            std::to_string(second.offset) + ':' + std::to_string(second.pitch) + ':' +
+                            std::to_string(first_object.format_modifier) + ':' + std::to_string(width) + 'x' +
+                            std::to_string(height);
+    if (!m_drm_image_key.empty() && m_drm_image_key == key && m_drm_texture != 0)
+        return true;
+
     std::vector<EGLint> attributes {
         EGL_WIDTH, width, EGL_HEIGHT, height,
         EGL_LINUX_DRM_FOURCC_EXT, static_cast<EGLint>(kDrmFormatNv12),
@@ -529,6 +541,7 @@ bool GLVideoRenderer::attachDrmFrame(AVFrame* frame) {
     reinterpret_cast<PFNEGLDESTROYIMAGEKHRPROC>(m_egl_destroy_image)(
         static_cast<EGLDisplay>(m_drm_display), image);
     glBindTexture(GL_TEXTURE_EXTERNAL_OES, 0);
+    m_drm_image_key = key;
     return true;
 }
 
@@ -706,6 +719,7 @@ void GLVideoRenderer::releaseDrmResources() {
     m_drm_failed = false;
     m_drm_first_logged = false;
     m_drm_uploaded_generation = 0;
+    m_drm_image_key.clear();
     m_drm_picture_uniform = -1;
     m_drm_uv_uniform = -1;
 }

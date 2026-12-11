@@ -1,6 +1,7 @@
 #ifdef USE_GL_RENDERER
 
 #include "../IVideoRenderer.hpp"
+#include <string>
 #if defined(__LIBRETRO__)
 #include "glsym.h"
 #elif defined(__PSV__)
@@ -74,6 +75,7 @@ class GLVideoRenderer : public IVideoRenderer {
     void* m_egl_destroy_image = nullptr;
     void* m_gl_image_target = nullptr;
     uint64_t m_drm_uploaded_generation = 0;
+    std::string m_drm_image_key;
 #endif
 
     bool m_is_initialized = false;
