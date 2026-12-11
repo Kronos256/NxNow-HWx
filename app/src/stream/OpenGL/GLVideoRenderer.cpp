@@ -533,6 +533,32 @@ bool GLVideoRenderer::attachDrmFrame(AVFrame* frame) {
 }
 
 void GLVideoRenderer::drawDrmLatest(int width, int height, AVFrame* frame, uint64_t generation) {
+    // Diagnostics: the interval between presentations is the UI loop rate. If it
+    // spikes while the video work (EGL import + draw) stays small, the stall is
+    // outside the decoder/renderer.
+    static std::chrono::steady_clock::time_point last_present {}, last_draw_end {};
+    static uint64_t window_frames = 0;
+    static int64_t interval_sum_us = 0, interval_max_us = 0, attach_max_us = 0, render_max_us = 0;
+    static int64_t outside_sum_us = 0, outside_max_us = 0;
+    static uint64_t slow20 = 0, slow33 = 0;
+    int64_t interval_us = 0, outside_us = 0;
+    const auto present_at = std::chrono::steady_clock::now();
+    if (last_present.time_since_epoch().count() != 0) {
+        interval_us =
+            std::chrono::duration_cast<std::chrono::microseconds>(present_at - last_present).count();
+        interval_sum_us += interval_us;
+        interval_max_us = std::max(interval_max_us, interval_us);
+        if (interval_us > 20000) slow20++;
+        if (interval_us > 33000) slow33++;
+    }
+    if (last_draw_end.time_since_epoch().count() != 0) {
+        outside_us = std::chrono::duration_cast<std::chrono::microseconds>(
+            present_at - last_draw_end).count();
+        outside_sum_us += outside_us;
+        outside_max_us = std::max(outside_max_us, outside_us);
+    }
+    last_present = present_at;
+
     if (m_drm_failed) {
         nxnow::video::DisableZeroCopy();
         return;
@@ -543,8 +569,14 @@ void GLVideoRenderer::drawDrmLatest(int width, int height, AVFrame* frame, uint6
     }
 
     const bool upload = generation != 0 && generation != m_drm_uploaded_generation;
+    int64_t attach_us = 0;
     if (upload) {
-        if (!attachDrmFrame(frame)) {
+        const auto attach_started = std::chrono::steady_clock::now();
+        const bool attached = attachDrmFrame(frame);
+        attach_us = std::chrono::duration_cast<std::chrono::microseconds>(
+            std::chrono::steady_clock::now() - attach_started).count();
+        attach_max_us = std::max(attach_max_us, attach_us);
+        if (!attached) {
             brls::Logger::warning("GL: dma-buf import failed; copying frames instead");
             nxnow::video::DisableZeroCopy();
             return;
@@ -577,6 +609,7 @@ void GLVideoRenderer::drawDrmLatest(int width, int height, AVFrame* frame, uint6
     glDisable(GL_CULL_FACE);
     glDisable(GL_BLEND);
 
+    const auto draw_started = std::chrono::steady_clock::now();
     glClearColor(0, 0, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT);
     glUseProgram(m_drm_program);
@@ -603,6 +636,11 @@ void GLVideoRenderer::drawDrmLatest(int width, int height, AVFrame* frame, uint6
     glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
     glEnable(GL_BLEND);
 
+    const int64_t render_us = std::chrono::duration_cast<std::chrono::microseconds>(
+        std::chrono::steady_clock::now() - draw_started).count();
+    render_max_us = std::max(render_max_us, render_us);
+    last_draw_end = std::chrono::steady_clock::now();
+
     const auto render_time = LiGetMillis() - before_render;
     if (!m_video_render_stats_progress.rendered_frames)
         m_video_render_stats_progress.measurement_start_timestamp = before_render;
@@ -622,6 +660,34 @@ void GLVideoRenderer::drawDrmLatest(int width, int height, AVFrame* frame, uint6
             static_cast<float>(m_video_render_stats_cache.total_render_time) /
             static_cast<float>(m_video_render_stats_cache.rendered_frames);
         timeCount -= time_interval;
+    }
+
+    if (interval_us > 20000)
+        render_diag_log(
+            "slow_present interval_us=%lld attach_us=%lld render_us=%lld outside_us=%lld generation=%llu",
+            static_cast<long long>(interval_us), static_cast<long long>(attach_us),
+            static_cast<long long>(render_us), static_cast<long long>(outside_us),
+            static_cast<unsigned long long>(generation));
+    window_frames++;
+    if (window_frames >= 300) {
+        render_diag_log(
+            "drm_timing n=%llu intervalAvg=%lld intervalMax=%lld attachMax=%lld renderMax=%lld outsideAvg=%lld outsideMax=%lld slow20=%llu slow33=%llu",
+            static_cast<unsigned long long>(window_frames),
+            static_cast<long long>(interval_sum_us / static_cast<int64_t>(window_frames)),
+            static_cast<long long>(interval_max_us), static_cast<long long>(attach_max_us),
+            static_cast<long long>(render_max_us),
+            static_cast<long long>(outside_sum_us / static_cast<int64_t>(window_frames)),
+            static_cast<long long>(outside_max_us), static_cast<unsigned long long>(slow20),
+            static_cast<unsigned long long>(slow33));
+        window_frames = 0;
+        interval_sum_us = 0;
+        interval_max_us = 0;
+        attach_max_us = 0;
+        render_max_us = 0;
+        outside_sum_us = 0;
+        outside_max_us = 0;
+        slow20 = 0;
+        slow33 = 0;
     }
 }
 
