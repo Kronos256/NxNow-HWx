@@ -153,9 +153,21 @@ Not done yet: streaming (needs an account) and the hardware H.264 decoder. See
   `GL: dma-buf zero-copy frame 1920x1080`) at close to 60 fps. If an import
   fails, zero-copy is disabled for the session and the decoder copies frames
   again.
-- **Settings › Streaming** has two rows, applied when a game starts:
-  **Hardware decoding** (on = Hantro VPU, off = software) and **Zero-copy**
-  (on = import the dma-buf, off = copy the frames). Both default to on.
+- **Settings › Streaming** has three rows, applied when a game starts:
+  **Hardware decoding** (on = Hantro VPU, off = software), **Zero-copy**
+  (on = import the dma-buf, off = copy the frames) and **Smooth frame pacing**.
+  Hardware decoding and zero-copy default to on; smooth pacing defaults to on
+  on Linux.
+- **Frame pacing**: with zero-copy the app-side frame is ~2.4 ms and the rest of
+  the ~16.5 ms is the compositor's vblank wait, so the remaining judder is the
+  ready-picture queue dropping a decoded picture every ~100 ms to trim a
+  backlog (Moonlight has the same symptom and its own pacing options). **Smooth
+  frame pacing** holds the extra pictures instead, so every picture is shown
+  once, at about one frame of extra latency; the queue gets one more slot so
+  ordinary jitter bursts are absorbed. Turn it off for the lowest latency. The
+  EGL import is *not* cached (see the revert note below): the Hantro rotates
+  its capture buffers, so a per-buffer image cache both misses and risks
+  sampling a freed buffer.
 
 ## Progress log
 
@@ -177,8 +189,13 @@ Not done yet: streaming (needs an account) and the hardware H.264 decoder. See
       (confirmed in the device log) and the stream runs close to 60 fps.
 - [x] Settings › Streaming toggles for **Hardware decoding** and
       **Zero-copy**, applied when a game starts.
-- [ ] Reduce the occasional drops (check the stats overlay: fps, bitrate,
-      latency) once the toggles are confirmed on the device.
+- [x] Added a **Smooth frame pacing** toggle (holds a picture instead of
+      dropping one to catch up; ~1 frame of extra latency), on by default on
+      Linux. The per-buffer EGL image cache was tried and reverted: the Hantro
+      rotates its buffers, so it missed almost every frame.
+- [ ] Confirm on the device whether smooth pacing is smoother than the default
+      drop-to-catch-up, and keep the better default (check the stats overlay:
+      fps, frame timing drop/overflow counts, latency).
 
 ## Build gotchas
 
