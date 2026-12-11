@@ -18,6 +18,8 @@
 #include <borealis/core/logger.hpp>
 #include <borealis/core/thread.hpp>
 #include <borealis/platforms/sdl/sdl_video.hpp>
+#include <algorithm>
+#include <chrono>
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -542,7 +544,22 @@ void SDLVideoContext::beginFrame()
 void SDLVideoContext::endFrame()
 {
 #ifdef BOREALIS_USE_OPENGL
+    const auto swap_started = std::chrono::steady_clock::now();
     SDL_GL_SwapWindow(this->window);
+    const int64_t swap_us = std::chrono::duration_cast<std::chrono::microseconds>(
+        std::chrono::steady_clock::now() - swap_started).count();
+    static uint64_t swaps = 0;
+    static int64_t swap_sum = 0, swap_max = 0;
+    swaps++;
+    swap_sum += swap_us;
+    swap_max = std::max(swap_max, swap_us);
+    if (swaps >= 300) {
+        brls::Logger::info("present_swap n={} avg={} max={}", swaps, swap_sum / static_cast<int64_t>(swaps),
+                           swap_max);
+        swaps = 0;
+        swap_sum = 0;
+        swap_max = 0;
+    }
 #elif defined(BOREALIS_USE_D3D11)
     D3D11_CONTEXT->endFrame();
 #endif

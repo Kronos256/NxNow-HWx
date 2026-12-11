@@ -241,6 +241,7 @@ void WebRtcSession::log_stream_summary(const char* reason) {
                     " in/dec/outFps=" + std::to_string(incoming_fps) + "/" +
                     std::to_string(decoded_fps) + "/" + std::to_string(presented_fps) +
                     " bitrateMbps=" + std::to_string(bitrate_mbps) +
+                    " rttMs=" + std::to_string(get_network_rtt_ms()) +
                     " auBytesTotal/max=" + std::to_string(video.access_unit_bytes) + "/" +
                     std::to_string(video_access_unit_max_bytes_.load()) +
                     " decodeUsP95/max=" + std::to_string(video.decode_us_p95) + "/" +
