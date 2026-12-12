@@ -42,7 +42,11 @@ struct StreamSettings
     bool stats_overlay_enabled = false;
     std::string game_language = "Auto";
     bool persist_game_settings = true;
+#if defined(NXNOW_LINUX)
+    std::string controller_layout = "Xbox";
+#else
     std::string controller_layout = "Switch";
+#endif
     std::string stream_mode = "Optimal";
     std::string image_quality_mode = "Adaptive";
     std::string interface_language = "auto";

@@ -28,6 +28,14 @@ namespace
 
 using JsonPtr = std::unique_ptr<json_t, decltype(&json_decref)>;
 
+#if defined(NXNOW_LINUX)
+// RK3566 handhelds: the "Xbox" mapping (A/B and X/Y swapped) is what makes the
+// printed button labels match what the game receives.
+constexpr const char* kDefaultControllerLayout = "Xbox";
+#else
+constexpr const char* kDefaultControllerLayout = "Switch";
+#endif
+
 std::string GetAppHome()
 {
     return AppHomePath();
@@ -161,7 +169,7 @@ StreamSettings Sanitize(StreamSettings settings)
         }))
         settings.touch_layout.clear();
     if (settings.controller_layout != "Xbox" && settings.controller_layout != "Switch")
-        settings.controller_layout = "Switch";
+        settings.controller_layout = kDefaultControllerLayout;
 
     if (settings.stream_mode == "Pushed")
         settings.stream_mode = "Reinforced";
@@ -334,10 +342,10 @@ StreamSettings LoadStreamSettings()
         root.get(), "persist_game_settings", settings.persist_game_settings);
     settings.controller_layout = JsonField(
         root.get(), "controller_layout", settings.controller_layout);
-    // NxNow 0.9 corrects the inherited Xbox default once. Future explicit Xbox
-    // selections carry this version and survive subsequent launches.
-    if (JsonInt(root.get(), "controller_layout_version", 0) < 1)
-        settings.controller_layout = "Switch";
+    // The platform default changed once (RK3566 handhelds, v1 -> v2). A user who
+    // explicitly picks the other mapping carries version 2 and keeps it.
+    if (JsonInt(root.get(), "controller_layout_version", 0) < 2)
+        settings.controller_layout = kDefaultControllerLayout;
     settings.stream_mode = JsonField(root.get(), "stream_mode", settings.stream_mode);
     settings.image_quality_mode = JsonField(
         root.get(), "image_quality_mode", settings.image_quality_mode);
@@ -423,7 +431,7 @@ bool SaveStreamSettings(const StreamSettings& settings)
         root.get(), "persist_game_settings", json_boolean(clean.persist_game_settings));
     json_object_set_new(
         root.get(), "controller_layout", json_string(clean.controller_layout.c_str()));
-    json_object_set_new(root.get(), "controller_layout_version", json_integer(1));
+    json_object_set_new(root.get(), "controller_layout_version", json_integer(2));
     json_object_set_new(root.get(), "mouse_speed_percent", json_integer(clean.mouse_speed_percent));
     json_object_set_new(root.get(), "stream_mode", json_string(clean.stream_mode.c_str()));
     json_object_set_new(
