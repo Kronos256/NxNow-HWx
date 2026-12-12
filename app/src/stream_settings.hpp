@@ -35,9 +35,9 @@ struct StreamSettings
     std::string video_backend = "Auto";
     // RK3566: draw the decoder's dma-buf on the GPU without copying it.
     bool zero_copy = true;
-    // Frame pacing: 0 = Off (lowest latency), 1 = Balanced, 2 = Smooth,
-    // 3 = Newest (show the freshest picture, drop older unpresented ones).
-    int frame_pacing = 0;
+    // Frame pacing: 0 = Off, 1 = Balanced, 2 = Smooth, 3 = Lowest latency,
+    // 4 = Lazy mailbox (drop only stale pictures). Default: Lowest latency.
+    int frame_pacing = 3;
     bool debug_diagnostics = false;
     bool stats_overlay_enabled = false;
     std::string game_language = "Auto";

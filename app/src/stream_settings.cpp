@@ -325,7 +325,7 @@ StreamSettings LoadStreamSettings()
     settings.video_backend = JsonField(root.get(), "video_backend", settings.video_backend);
     settings.zero_copy = JsonBool(root.get(), "zero_copy", settings.zero_copy);
     settings.frame_pacing =
-        std::clamp(JsonInt(root.get(), "frame_pacing", settings.frame_pacing), 0, 3);
+        std::clamp(JsonInt(root.get(), "frame_pacing", settings.frame_pacing), 0, 4);
     settings.debug_diagnostics = JsonBool(root.get(), "debug_diagnostics", false);
     settings.stats_overlay_enabled = JsonBool(
         root.get(), "stats_overlay_enabled", settings.stats_overlay_enabled);

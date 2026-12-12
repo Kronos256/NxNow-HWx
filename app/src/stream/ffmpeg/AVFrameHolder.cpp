@@ -234,8 +234,28 @@ AVFrame* AVFrameQueue::pop(bool& reused, uint64_t& generation, int64_t target_pt
         // shown one display tick later. The queue capacity still bounds how
         // far the hold can grow.
         const int pacing_level = nxnow::video::FramePacingLevel();
-        if (pacing_level >= 3) {
-            // Newest (mailbox): discard every queued picture older than the
+        if (pacing_level == 4) {
+            // Lazy mailbox: drop a queued picture only when it is stale (older
+            // than ~1.5 display intervals). A fresh burst is shown in order
+            // (smooth), while a real backlog still catches up.
+            backlogTicks = 0;
+            const auto now = std::chrono::steady_clock::now();
+            while (queue.size() > 1) {
+                const int64_t age_us =
+                    std::chrono::duration_cast<std::chrono::microseconds>(
+                        now - pushTimes.front()).count();
+                if (age_us <= 24000)
+                    break;
+                AVFrame* dropped = queue.front();
+                queue.pop_front();
+                generations.pop_front();
+                pushTimes.pop_front();
+                av_frame_free(&dropped);
+                framesDroppedStat++;
+                catchUpDroppedStat++;
+            }
+        } else if (pacing_level >= 3) {
+            // Lowest latency (mailbox): discard every queued picture older than the
             // newest, so the freshest frame is shown with the least queueing
             // delay. Mirrors the Luna port's single-latest-picture model; drops
             // are limited to what the present rate cannot show.

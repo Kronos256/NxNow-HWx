@@ -210,8 +210,8 @@ bool SettingsTab::CycleVideoBackend(brls::View* view)
 bool SettingsTab::CycleFramePacing(brls::View* view)
 {
     (void)view;
-    // Off -> Balanced -> Smooth -> Newest -> Off.
-    draft_settings_.frame_pacing = (draft_settings_.frame_pacing + 1) % 4;
+    // Off -> Balanced -> Smooth -> Lowest latency -> Lazy mailbox -> Off.
+    draft_settings_.frame_pacing = (draft_settings_.frame_pacing + 1) % 5;
     MarkDirty();
     return true;
 }

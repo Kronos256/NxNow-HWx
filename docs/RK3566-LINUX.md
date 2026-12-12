@@ -237,10 +237,19 @@ and only draws while it is switched on.
   the video quad) would remove that cost and should bring the frame inside a
   vblank, likely removing most of the ~12-16% late frames. It is a riskier
   render-path change; it was not done yet.
-- Residual judder (~1.5 `catchUp` drops/s) is the frame running ~0.3-0.8 ms
-  over the 16.68 ms vblank; the swap/flip wait is SDL/driver-owned. The
-  **Frame pacing** setting (Off/Balanced/Smooth) trades latency for fewer
-  drops.
+- **Frame pacing** is a 5-way setting: Off, Balanced, Smooth, **Lowest
+  latency** (newest-frame mailbox, the Luna model; now the default) and
+  **Lazy mailbox** (drops a picture only when it is stale). Measured Off vs
+  Lowest latency: frame age p95 22 ms -> 16 ms, but drops ~1.4/s -> ~5.9/s,
+  because the mailbox skips the normal 1-ahead buffer while our loop is
+  clock-driven, not frame-driven.
+- **Luna-style stream loop** (next): Luna's advantage is a minimal stream
+  render loop. NxNow already does not draw the library during a stream
+  (Borealis stops at the non-translucent StreamView), so the remaining gap is
+  the StreamView's own ~2 ms frame (video ~1 ms + overlays/input ~1 ms + blit
+  ~0.55 ms). Slimming that frame is the path to both low latency and smoothness.
+- Residual judder is the frame running ~0.3-0.8 ms over the 16.68 ms vblank;
+  the swap/flip wait is SDL/driver-owned.
 
 ## Progress log
 
