@@ -148,9 +148,12 @@ WebRtcSession::WebRtcSession(
     // import; a new session retries it even if a previous import disabled it.
     nxnow::video::SetZeroCopyEnabled(settings_.zero_copy && !force_software);
 #endif
-    // The ready-picture queue either trims a backlog (low latency) or holds it
-    // longer (smoother). Applied here so the decoder's queue is sized correctly.
+#if defined(NXNOW_LINUX)
+    // Frame pacing is a Linux/handheld setting. Other platforms keep the
+    // upstream ready-queue behaviour: not calling this leaves the level at its
+    // default 0, which trims the backlog exactly as the original code did.
     nxnow::video::SetFramePacingLevel(settings_.frame_pacing);
+#endif
 #if defined(PLATFORM_IOS)
     // AV1, then H.265, then H.264, as far as the video chip goes. Only H.264
     // has a software decoder: the last resort.

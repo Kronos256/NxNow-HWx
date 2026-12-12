@@ -223,6 +223,7 @@ int main(int argc, char* argv[])
         // BUTTON_START globally to Application::quit() before StreamView sees it.
         brls::Application::setGlobalQuit(false);
         brls::Application::setFPSStatus(false);
+#if defined(NXNOW_LINUX)
         // Frame-driven presentation: while a stream runs and no new decoded
         // frame is ready, skip drawing/presenting so we present once per
         // arriving frame (like the Luna client) instead of on a fixed tick.
@@ -248,8 +249,11 @@ int main(int argc, char* argv[])
             // or ended stream), draw anyway so end-of-stream detection, the
             // auto-exit and input forwarding keep running instead of freezing
             // on the last frame. Steady play is unaffected: a picture arrives
-            // within an interval, so this branch is not reached.
-            if (now - last_draw >= std::chrono::milliseconds(250))
+            // within an interval, so this branch is not reached. The bound is
+            // generous (500 ms) so a brief server burst is not mistaken for a
+            // stall; whether the stream has ended is decided by DetectStreamEnd,
+            // not by this timer.
+            if (now - last_draw >= std::chrono::milliseconds(500))
             {
                 last_draw = now;
                 return false;
@@ -267,6 +271,7 @@ int main(int argc, char* argv[])
                 combo.buttons[brls::BUTTON_START])
                 brls::Application::quit();
         });
+#endif
         nxnow::SetStreamDiagnosticsEnabled(
             startup_settings.debug_diagnostics);
 
