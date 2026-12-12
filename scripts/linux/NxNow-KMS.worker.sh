@@ -4,16 +4,22 @@
 # 90-degree rotate path, then always restore KWin and EmulationStation.
 set +e
 
-systemctl stop essway.service
-systemctl stop kwin.service
-sleep 1
-
+# Define the restore path and install the traps BEFORE stopping the kiosk, so no
+# window exists in which a signal leaves the compositor down. `restore` runs from
+# the EXIT trap; TERM/INT/HUP are trapped explicitly and turned into a normal
+# `exit`, because an EXIT-only trap is not run on those signals under every
+# shell. The launcher also starts this script with bash for the same reason.
 restore() {
     systemctl start kwin.service
     sleep 2
     systemctl start essway.service
 }
 trap restore EXIT
+trap 'exit 130' INT TERM HUP
+
+systemctl stop essway.service
+systemctl stop kwin.service
+sleep 1
 
 DIR=/storage/roms/ports/NxNow-HWx
 cd "$DIR" || exit 1
