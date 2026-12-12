@@ -173,13 +173,12 @@ static void kmsRotateBlit()
     if (!s.enabled)
         return;
 
-    GLint vp[4];
-    GLint prog, fbo, active, buf, tex0;
+    GLint prog, active, buf, tex0;
     GLint vao = 0;
     GLboolean depth, blend, scissor, cull, stencil;
-    glGetIntegerv(GL_VIEWPORT, vp);
+    // The framebuffer and viewport are re-established by beginFrame every
+    // frame, so they are not saved/restored here.
     glGetIntegerv(GL_CURRENT_PROGRAM, &prog);
-    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &fbo);
     glGetIntegerv(GL_ACTIVE_TEXTURE, &active);
     glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &buf);
     glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &vao);
@@ -216,9 +215,7 @@ static void kmsRotateBlit()
 
     glBindVertexArray(vao);
     glBindBuffer(GL_ARRAY_BUFFER, buf);
-    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
     glUseProgram(prog);
-    glViewport(vp[0], vp[1], vp[2], vp[3]);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, tex0);
     glActiveTexture(active);
@@ -731,8 +728,13 @@ void SDLVideoContext::beginFrame()
 void SDLVideoContext::endFrame()
 {
 #ifdef BOREALIS_USE_OPENGL
-    if (g_kmsRotate.enabled)
+    int64_t blit_us = 0;
+    if (g_kmsRotate.enabled) {
+        const auto blit_started = std::chrono::steady_clock::now();
         kmsRotateBlit();
+        blit_us = std::chrono::duration_cast<std::chrono::microseconds>(
+            std::chrono::steady_clock::now() - blit_started).count();
+    }
     const auto swap_started = std::chrono::steady_clock::now();
     const int64_t draw_us =
         sdlFrameBegin.time_since_epoch().count() != 0
@@ -743,8 +745,9 @@ void SDLVideoContext::endFrame()
     const int64_t swap_us = std::chrono::duration_cast<std::chrono::microseconds>(
         std::chrono::steady_clock::now() - swap_started).count();
     if (draw_us + swap_us > 17500)
-        brls::Logger::info("slow_frame draw_us={} swap_us={} total_us={}", draw_us,
-                           swap_us, draw_us + swap_us);
+        brls::Logger::info(
+            "slow_frame draw_us={} blit_us={} swap_us={} total_us={}", draw_us,
+            blit_us, swap_us, draw_us + swap_us);
     static uint64_t swaps = 0;
     static int64_t swap_sum = 0, swap_max = 0;
     swaps++;
