@@ -222,6 +222,14 @@ inverse rotation, and a launcher that stops/restores the kiosk.
       dropping one to catch up). Tested on the device: it keeps the queue full
       (3-4 pictures, ~35-50 ms) and still overflow-drops at a similar rate, so
       it defaults to **off**. The stats overlay now shows the queue depth.
+- [x] Direct scanout prototype (`NxNow-KMS`): `scripts/linux/NxNow-KMS.sh` runs
+      a detached transient unit (`NxNow-KMS.worker.sh`) that stops
+      `essway`/`kwin`, runs NxNow with `SDL_VIDEODRIVER=kmsdrm` and
+      `NXNOW_KMS_ROTATE=1`, then always restarts them (trap on exit). The SDL
+      backend renders the 1280x720 UI into an FBO and blits it 90 CCW into the
+      720x1280 backbuffer. Verified on the device: library menu upright, kiosk
+      restored after exit. Remaining: touch/mouse coordinate mapping and an
+      audio check under KMS; gamepad works through SDL's evdev layer.
 - [ ] The per-buffer EGL image cache was tried and reverted: the Hantro
       rotates its buffers, so it missed almost every frame.
 - [ ] Remaining judder: with the queue trimmed to ~1 picture and the app-side
