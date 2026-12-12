@@ -20,6 +20,7 @@
 #include <borealis/platforms/sdl/sdl_video.hpp>
 #include <algorithm>
 #include <chrono>
+#include <cstdlib>
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -66,6 +67,168 @@ std::unique_ptr<brls::D3D11Context> D3D11_CONTEXT;
 
 #ifdef __SWITCH__
 #include <switch.h>
+#endif
+
+#if defined(BOREALIS_USE_OPENGL)
+namespace
+{
+// KMS direct mode: Borealis renders its 1280x720 logical UI into an offscreen
+// FBO, then a 90-degree counter-clockwise blit puts it into the portrait
+// 720x1280 backbuffer. Enabled only when NXNOW_KMS_ROTATE is set (the
+// "NxNow (Direct)" launcher), so the normal Wayland build is unchanged.
+struct KmsRotateState
+{
+    bool enabled = false;
+    int srcW    = 0; // logical landscape size
+    int srcH    = 0;
+    int dstW    = 0; // drawable portrait size
+    int dstH    = 0;
+    GLuint fbo = 0, tex = 0, rbo = 0, prog = 0, vbo = 0;
+    GLint aPos = -1, aUv = -1, uTex = -1;
+};
+static KmsRotateState g_kmsRotate;
+
+static GLuint kmsRotateCompile(GLenum type, const char* src)
+{
+    GLuint s = glCreateShader(type);
+    glShaderSource(s, 1, &src, nullptr);
+    glCompileShader(s);
+    GLint ok = 0;
+    glGetShaderiv(s, GL_COMPILE_STATUS, &ok);
+    if (!ok)
+    {
+        char log[512];
+        glGetShaderInfoLog(s, sizeof(log), nullptr, log);
+        brls::Logger::error("sdl: KMS rotate shader: {}", log);
+    }
+    return s;
+}
+
+static void kmsRotateInit(int drawableW, int drawableH)
+{
+    KmsRotateState& s = g_kmsRotate;
+    s.dstW = drawableW;
+    s.dstH = drawableH;
+    s.srcW = drawableH;
+    s.srcH = drawableW;
+
+    glGenFramebuffers(1, &s.fbo);
+    glBindFramebuffer(GL_FRAMEBUFFER, s.fbo);
+    glGenTextures(1, &s.tex);
+    glBindTexture(GL_TEXTURE_2D, s.tex);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, s.srcW, s.srcH, 0, GL_RGBA,
+                 GL_UNSIGNED_BYTE, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
+                           s.tex, 0);
+    glGenRenderbuffers(1, &s.rbo);
+    glBindRenderbuffer(GL_RENDERBUFFER, s.rbo);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, s.srcW, s.srcH);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
+                              GL_RENDERBUFFER, s.rbo);
+    bool complete =
+        glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+
+    const char* vs =
+        "#version 300 es\n"
+        "in vec2 a_pos; in vec2 a_uv; out vec2 v_uv;\n"
+        "void main(){ v_uv=a_uv; gl_Position=vec4(a_pos,0.0,1.0); }\n";
+    const char* fs =
+        "#version 300 es\n"
+        "precision mediump float; in vec2 v_uv; uniform sampler2D u_tex; out vec4 o;\n"
+        "void main(){ o = texture(u_tex, v_uv); }\n";
+    GLuint v = kmsRotateCompile(GL_VERTEX_SHADER, vs);
+    GLuint f = kmsRotateCompile(GL_FRAGMENT_SHADER, fs);
+    s.prog = glCreateProgram();
+    glAttachShader(s.prog, v);
+    glAttachShader(s.prog, f);
+    glLinkProgram(s.prog);
+    glDeleteShader(v);
+    glDeleteShader(f);
+    s.aPos = glGetAttribLocation(s.prog, "a_pos");
+    s.aUv  = glGetAttribLocation(s.prog, "a_uv");
+    s.uTex = glGetUniformLocation(s.prog, "u_tex");
+
+    // 90 degrees counter-clockwise (validated on the device). BL,BR,TL,TR.
+    const float verts[] = {
+        -1, -1, 0, 1, 1, -1, 0, 0, -1, 1, 1, 1, 1, 1, 1, 0,
+    };
+    glGenBuffers(1, &s.vbo);
+    glBindBuffer(GL_ARRAY_BUFFER, s.vbo);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(verts), verts, GL_STATIC_DRAW);
+
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    s.enabled = complete;
+    brls::Logger::info("sdl: KMS rotate {} ({}x{} -> {}x{})",
+                       complete ? "ready" : "FBO incomplete", s.srcW, s.srcH,
+                       s.dstW, s.dstH);
+}
+
+static void kmsRotateBlit()
+{
+    KmsRotateState& s = g_kmsRotate;
+    if (!s.enabled)
+        return;
+
+    GLint vp[4];
+    GLint prog, fbo, active, buf, tex0;
+    GLint vao = 0;
+    GLboolean depth, blend, scissor, cull, stencil;
+    glGetIntegerv(GL_VIEWPORT, vp);
+    glGetIntegerv(GL_CURRENT_PROGRAM, &prog);
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &fbo);
+    glGetIntegerv(GL_ACTIVE_TEXTURE, &active);
+    glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &buf);
+    glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &vao);
+    glGetBooleanv(GL_DEPTH_TEST, &depth);
+    glGetBooleanv(GL_BLEND, &blend);
+    glGetBooleanv(GL_SCISSOR_TEST, &scissor);
+    glGetBooleanv(GL_CULL_FACE, &cull);
+    glGetBooleanv(GL_STENCIL_TEST, &stencil);
+    glActiveTexture(GL_TEXTURE0);
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &tex0);
+
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glViewport(0, 0, s.dstW, s.dstH);
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_BLEND);
+    glDisable(GL_SCISSOR_TEST);
+    glDisable(GL_CULL_FACE);
+    glDisable(GL_STENCIL_TEST);
+    glUseProgram(s.prog);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, s.tex);
+    glUniform1i(s.uTex, 0);
+    glBindVertexArray(0);
+    glBindBuffer(GL_ARRAY_BUFFER, s.vbo);
+    glEnableVertexAttribArray(s.aPos);
+    glVertexAttribPointer(s.aPos, 2, GL_FLOAT, GL_FALSE, sizeof(float) * 4,
+                          (void*)0);
+    glEnableVertexAttribArray(s.aUv);
+    glVertexAttribPointer(s.aUv, 2, GL_FLOAT, GL_FALSE, sizeof(float) * 4,
+                          (void*)(sizeof(float) * 2));
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    glDisableVertexAttribArray(s.aPos);
+    glDisableVertexAttribArray(s.aUv);
+
+    glBindVertexArray(vao);
+    glBindBuffer(GL_ARRAY_BUFFER, buf);
+    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+    glUseProgram(prog);
+    glViewport(vp[0], vp[1], vp[2], vp[3]);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, tex0);
+    glActiveTexture(active);
+    if (depth) glEnable(GL_DEPTH_TEST); else glDisable(GL_DEPTH_TEST);
+    if (blend) glEnable(GL_BLEND); else glDisable(GL_BLEND);
+    if (scissor) glEnable(GL_SCISSOR_TEST); else glDisable(GL_SCISSOR_TEST);
+    if (cull) glEnable(GL_CULL_FACE); else glDisable(GL_CULL_FACE);
+    if (stencil) glEnable(GL_STENCIL_TEST); else glDisable(GL_STENCIL_TEST);
+}
+} // namespace
 #endif
 
 namespace brls
@@ -130,6 +293,11 @@ static void sdlWindowFramebufferSizeCallback(SDL_Window* window, int width, int 
     D3D11_CONTEXT->onFramebufferSize(fWidth, fHeight);
 #endif
 
+    #if defined(BOREALIS_USE_OPENGL)
+    if (g_kmsRotate.enabled)
+        Application::onWindowResized(g_kmsRotate.srcW, g_kmsRotate.srcH);
+    else
+#endif
     Application::onWindowResized(fWidth, fHeight);
 
     if (!VideoContext::FULLSCREEN)
@@ -489,7 +657,15 @@ SDLVideoContext::SDLVideoContext(std::string windowTitle, uint32_t windowWidth, 
     SDL_GL_GetDrawableSize(window, &fWidth, &fHeight);
 #endif
     scaleFactor = fWidth * 1.0 / width;
-    Application::setWindowSize(fWidth, fHeight);
+    {
+        const char* kmsRot = getenv("NXNOW_KMS_ROTATE");
+        if (kmsRot && kmsRot[0] && kmsRot[0] != '0')
+            kmsRotateInit(fWidth, fHeight);
+    }
+    if (g_kmsRotate.enabled)
+        Application::setWindowSize(g_kmsRotate.srcW, g_kmsRotate.srcH);
+    else
+        Application::setWindowSize(fWidth, fHeight);
     glViewport(0, 0, fWidth, fHeight);
 #elif defined(BOREALIS_USE_METAL)
 #if defined(__SDL3__)
@@ -521,6 +697,13 @@ SDLVideoContext::SDLVideoContext(std::string windowTitle, uint32_t windowWidth, 
 
 void SDLVideoContext::beginFrame()
 {
+#if defined(BOREALIS_USE_OPENGL)
+    if (g_kmsRotate.enabled)
+    {
+        glBindFramebuffer(GL_FRAMEBUFFER, g_kmsRotate.fbo);
+        glViewport(0, 0, g_kmsRotate.srcW, g_kmsRotate.srcH);
+    }
+#endif
 #ifdef  __SWITCH__ // TODO: Not work, needs to be implemented properly to apply correct screen resolution on Switch (example in GLFW video)
     s32 width = 0, height = 0;
     static s32 oldWidth = 0, oldHeight = 0;
@@ -544,6 +727,8 @@ void SDLVideoContext::beginFrame()
 void SDLVideoContext::endFrame()
 {
 #ifdef BOREALIS_USE_OPENGL
+    if (g_kmsRotate.enabled)
+        kmsRotateBlit();
     const auto swap_started = std::chrono::steady_clock::now();
     SDL_GL_SwapWindow(this->window);
     const int64_t swap_us = std::chrono::duration_cast<std::chrono::microseconds>(
