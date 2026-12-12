@@ -35,7 +35,7 @@ Tested on a **Powkiddy RGB10MAX3** running **ROCKNIX** (RK3566, Mali-G52, Hantro
 | Output fps (`out fps`) | ~55 | **~59** |
 | Dropped pictures (`catchUp`) | ~6 /s | **~0.83 /s** |
 | Repeated frames (`reuse`) | ~1082 | **0** |
-| Frame age p95 (`frameAge`) | — | **~14 ms** |
+| Frame age p95 (`frameAge`) | 14–15 ms | **~14 ms** |
 | Late frames | dropped | held one vblank (`intervalMax` up to ~38 ms) |
 
 ## Diagnostics
