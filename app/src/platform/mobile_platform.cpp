@@ -19,6 +19,7 @@
 #include <sstream>
 #include <string>
 #include <unordered_map>
+#include <mutex>
 #if defined(__ANDROID__)
 #include <jni.h>
 #endif
@@ -87,7 +88,11 @@ std::string_view BundledFile(const char* path)
     // No libromfs on the handheld: the bundled files ship in a resources
     // folder next to the executable, or wherever NXNOW_RESOURCES_DIR points.
     static std::unordered_map<std::string, std::string> cache;
+    // BundledFile is reached from HTTP threads (ConfigureHttpTls), so the cache
+    // must be locked: a concurrent emplace can rehash the map under a find.
+    static std::mutex cache_mutex;
     const std::string relative = path ? path : "";
+    std::lock_guard<std::mutex> lock(cache_mutex);
     const auto found = cache.find(relative);
     if (found != cache.end())
         return found->second;
