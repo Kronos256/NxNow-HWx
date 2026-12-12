@@ -6,8 +6,8 @@ Work happens on the fork `Kronos256/NxNow-HWx`, branch `rk3566-hwdec`.
 
 ## Target
 
-- Device: POWKIDDY RGB10MAX3 class, Rockchip RK3566, aarch64, Mali-G52, KNULLI /
-  ROCKNIX, kernel 7.3.5, Wayland.
+- Device: POWKIDDY RGB10MAX3 class, **ROCKNIX** (KNULLI compatible), Rockchip
+  RK3566, aarch64, Mali-G52, kernel 7.3.5, Wayland.
 - Video: Hantro VPU `/dev/video0` (`rockchip,rk3568-vpu-dec`), V4L2 Request API,
   S264 only (no HEVC in hardware — same limitation as the LunaONE build).
 - Runtime on the device: SDL2 2.32.10 and **SDL3 3.4.10**, EGL / GLESv2
