@@ -83,7 +83,7 @@ struct KmsRotateState
     int srcH    = 0;
     int dstW    = 0; // drawable portrait size
     int dstH    = 0;
-    GLuint fbo = 0, tex = 0, rbo = 0, prog = 0, vbo = 0;
+    GLuint fbo = 0, tex = 0, rbo = 0, prog = 0, vbo = 0, vao = 0;
     GLint aPos = -1, aUv = -1, uTex = -1;
 };
 static KmsRotateState g_kmsRotate;
@@ -159,8 +159,17 @@ static void kmsRotateInit(int drawableW, int drawableH)
         -1, -1, 0, 1, 1, -1, 0, 0, -1, 1, 1, 1, 1, 1, 1, 0,
     };
     glGenBuffers(1, &s.vbo);
+    glGenVertexArrays(1, &s.vao);
+    glBindVertexArray(s.vao);
     glBindBuffer(GL_ARRAY_BUFFER, s.vbo);
     glBufferData(GL_ARRAY_BUFFER, sizeof(verts), verts, GL_STATIC_DRAW);
+    glEnableVertexAttribArray(s.aPos);
+    glVertexAttribPointer(s.aPos, 2, GL_FLOAT, GL_FALSE, sizeof(float) * 4,
+                          (void*)0);
+    glEnableVertexAttribArray(s.aUv);
+    glVertexAttribPointer(s.aUv, 2, GL_FLOAT, GL_FALSE, sizeof(float) * 4,
+                          (void*)(sizeof(float) * 2));
+    glBindVertexArray(0);
 
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     s.enabled = complete;
@@ -203,17 +212,8 @@ static void kmsRotateBlit()
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, s.tex);
     glUniform1i(s.uTex, 0);
-    glBindVertexArray(0);
-    glBindBuffer(GL_ARRAY_BUFFER, s.vbo);
-    glEnableVertexAttribArray(s.aPos);
-    glVertexAttribPointer(s.aPos, 2, GL_FLOAT, GL_FALSE, sizeof(float) * 4,
-                          (void*)0);
-    glEnableVertexAttribArray(s.aUv);
-    glVertexAttribPointer(s.aUv, 2, GL_FLOAT, GL_FALSE, sizeof(float) * 4,
-                          (void*)(sizeof(float) * 2));
+    glBindVertexArray(s.vao);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
-    glDisableVertexAttribArray(s.aPos);
-    glDisableVertexAttribArray(s.aUv);
 
     glBindVertexArray(vao);
     glBindBuffer(GL_ARRAY_BUFFER, buf);
