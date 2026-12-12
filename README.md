@@ -1,8 +1,8 @@
-# NxNow-HWx — GeForce NOW on the RK3566
+# NxNow-HWx — GeForce NOW for ROCKNIX (Rockchip RK3566)
 
-A fork of **[NxNow](https://github.com/kazar-root/NxNow)** (by **KazaR-RooT**, currently **V0.2j**) that runs the same client on **Rockchip RK3566** handhelds (ROCKNIX / KNULLI) under aarch64 Linux, with **hardware H.264 decoding on the Hantro VPU** and a **direct-KMS mode that bypasses the compositor**. This fork is by **Kronos256** and tracks upstream **V0.2j**.
+A fork of **[NxNow](https://github.com/kazar-root/NxNow)** (by **KazaR-RooT**, currently **V0.2j**) for **ROCKNIX** handhelds (also works on **KNULLI**) with a **Rockchip RK3566** SoC, under aarch64 Linux, with **hardware H.264 decoding on the Hantro VPU** and a **direct-KMS mode that bypasses the compositor**. This fork is by **Kronos256** and tracks upstream **V0.2j**.
 
-Tested on a **Powkiddy RGB10MAX3** (RK3566, Mali-G52, Hantro `rockchip,rk3568-vpu-dec`, 720×1280 DSI panel, KNULLI / ROCKNIX).
+Tested on a **Powkiddy RGB10MAX3** running **ROCKNIX** (RK3566, Mali-G52, Hantro `rockchip,rk3568-vpu-dec`, 720×1280 DSI panel; same SoC as the RGB30).
 
 ## What was done
 
@@ -34,13 +34,13 @@ Tested on a **Powkiddy RGB10MAX3** (RK3566, Mali-G52, Hantro `rockchip,rk3568-vp
 
 Adds `drm_timing`, `present_swap`, `ui_frame`, `slow_present` / `slow_frame` and per-period `frameAge` / `queueDepthAvg`, all gated by **Settings › Diagnostics** (off by default). The stats overlay shows FPS / bitrate / ping / queue depth.
 
-## Releases / Builds
+## Releases / Builds (ROCKNIX)
 
-Every build is published on the **[Releases](https://github.com/Kronos256/NxNow-HWx/releases)** page as **`V0.2j-HWx-rN.zip`** (upstream **NxNow V0.2j** plus the RK3566 work). Unzip onto the Ports folder: you get `NxNow-HWx.sh` (Wayland/KWin) and `NxNow-KMS.sh` (direct scanout) next to an `NxNow-HWx/` app folder. Each row below lists only what changed since the previous build.
+These builds are **for ROCKNIX** (RK3566 handhelds; KNULLI is compatible). Every release is published on the **[Releases](https://github.com/Kronos256/NxNow-HWx/releases)** page as **`V0.2j-HWx-rN-ROCKNIX.zip`** (upstream **NxNow V0.2j** plus the RK3566 work). Unzip at the root of the Ports folder: you get `NxNow-HWx.sh` (Wayland/KWin) and `NxNow-KMS.sh` (direct scanout) next to an `NxNow-HWx/` app folder, then refresh the games list. Each row below lists only what changed since the previous build.
 
 | Build | Base | Summary |
 | --- | --- | --- |
-| **[V0.2j-HWx-r6](https://github.com/Kronos256/NxNow-HWx/releases/tag/V0.2j-HWx-r6)** (current) | NxNow V0.2j | **Frame-driven presentation** — present once per arriving picture, hold instead of drop: `out fps` ~59, drops ~0.8/s, no repeats, frame age p95 ~14 ms. Adds a **Lazy mailbox** pacing level; **Frame pacing** now defaults to **Lowest latency**. |
+| **[V0.2j-HWx-r6-ROCKNIX](https://github.com/Kronos256/NxNow-HWx/releases/tag/V0.2j-HWx-r6)** (current) | NxNow V0.2j | **Frame-driven presentation** — present once per arriving picture, hold instead of drop: `out fps` ~59, drops ~0.8/s, no repeats, frame age p95 ~14 ms. Adds a **Lazy mailbox** pacing level; **Frame pacing** now defaults to **Lowest latency**. |
 | V0.2j-HWx-r5 | NxNow V0.2j | **Quiet by default**: per-frame diagnostics and the stream trace follow the **Diagnostics** setting (off), so nothing is written per frame; the NxNow-KMS worker moves inside the app folder (no stray Ports entry); trims render-thread work while streaming (cache `ready_for_input` once a frame, throttle the network sample, rebuild the peer-state string only on change). |
 | V0.2j-HWx-r4 | NxNow V0.2j | **NxNow-KMS** — a second Ports entry running SDL's `kmsdrm` backend (no compositor), 90° CCW rotate blit into the portrait panel; **L1 + Select + Start** quits in-app. |
 | V0.2j-HWx-r3 | NxNow V0.2j | **Frame pacing** setting (Off / Balanced / Smooth); the stats overlay shows the queue depth. |
