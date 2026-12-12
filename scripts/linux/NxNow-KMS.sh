@@ -9,7 +9,9 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 UNIT="nxnow-kms"
 
 systemctl stop "${UNIT}.service" >/dev/null 2>&1
+# The worker lives inside the app folder (not in Ports), so EmulationStation
+# does not show it as a separate entry the user could press by mistake.
 systemd-run --unit="$UNIT" --collect --quiet \
-  /bin/sh "$HERE/NxNow-KMS.worker.sh"
+  /bin/sh "$HERE/NxNow-HWx/NxNow-KMS.worker.sh"
 
 exit 0

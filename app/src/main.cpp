@@ -163,7 +163,8 @@ int main(int argc, char* argv[])
     appletSetWirelessPriorityMode(AppletWirelessPriorityMode_OptimizedForWlan);
 #endif
 
-    brls::Logger::setLogLevel(brls::LogLevel::LOG_DEBUG);
+    // Quiet by default; Diagnostics turns verbose logging back on.
+    brls::Logger::setLogLevel(brls::LogLevel::LOG_WARNING);
 
     try
     {
@@ -198,6 +199,13 @@ int main(int argc, char* argv[])
 
         const nxnow::StreamSettings startup_settings = nxnow::LoadStreamSettings();
         nxnow::SetInterfaceLanguage(startup_settings.interface_language);
+        // Settings > Diagnostics: when off (the default) the per-frame timing
+        // lines (ui_frame, present_swap, drm_timing, slow_present, slow_frame)
+        // and the stream trace stay silent, so normal play does no per-frame
+        // SD-card writing.
+        brls::Logger::setLogLevel(startup_settings.debug_diagnostics
+                                      ? brls::LogLevel::LOG_DEBUG
+                                      : brls::LogLevel::LOG_WARNING);
         brls::Application::createWindow("NxNow");
 #if defined(NXNOW_MOBILE)
         nxnow::mobile::SetAvoidNotch(startup_settings.avoid_notch);

@@ -217,6 +217,31 @@ latency metric. A real flip timestamp would need the DRM flip taken away from
 SDL (custom GBM/atomic), so it was not added; pacing is judged by `catchUp`
 and `in/out fps`.
 
+### Normal play and diagnostics
+
+The per-frame instrumentation added while tuning (`ui_frame`, `present_swap`,
+`slow_frame`, `drm_timing`, `slow_present`, the `STREAM diag` line and the
+stream trace) is tied to the existing **Settings › Diagnostics** toggle
+(default Disabled). With it off the log level is WARNING, so those INFO lines
+and `AppendStreamLog` are silent: normal play does no per-frame SD-card
+writing, and the diagnostic writer's bounded in-memory queue stays idle. Turn
+Diagnostics on for the verbose logs. The on-screen stats overlay is separate
+and only draws while it is switched on.
+
+### What could still be done
+
+- **Remove the rotate blit.** The KMS path renders into a 1280x720 FBO and
+  blits it 90° CCW into the 720x1280 backbuffer (`blit_us` ~0.55 ms/frame,
+  unchanged by nearest sampling — it is submit overhead). Rendering the scene
+  pre-rotated directly into the backbuffer (rotate the Borealis projection and
+  the video quad) would remove that cost and should bring the frame inside a
+  vblank, likely removing most of the ~12-16% late frames. It is a riskier
+  render-path change; it was not done yet.
+- Residual judder (~1.5 `catchUp` drops/s) is the frame running ~0.3-0.8 ms
+  over the 16.68 ms vblank; the swap/flip wait is SDL/driver-owned. The
+  **Frame pacing** setting (Off/Balanced/Smooth) trades latency for fewer
+  drops.
+
 ## Progress log
 
 - [x] Clone `Kronos256/NxNow-HWx`, add `upstream`, create branch `rk3566-hwdec`.

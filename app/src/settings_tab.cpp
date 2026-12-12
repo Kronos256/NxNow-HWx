@@ -311,6 +311,9 @@ bool SettingsTab::SaveChanges(brls::View* view)
     draft_settings_ = saved_settings_;
     SetInterfaceLanguage(saved_settings_.interface_language);
     SetStreamDiagnosticsEnabled(saved_settings_.debug_diagnostics);
+    brls::Logger::setLogLevel(saved_settings_.debug_diagnostics
+                                  ? brls::LogLevel::LOG_DEBUG
+                                  : brls::LogLevel::LOG_WARNING);
 #if defined(NXNOW_MOBILE)
     nxnow::mobile::SetAvoidNotch(saved_settings_.avoid_notch);
 #endif
