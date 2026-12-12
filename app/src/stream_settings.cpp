@@ -342,9 +342,10 @@ StreamSettings LoadStreamSettings()
         root.get(), "persist_game_settings", settings.persist_game_settings);
     settings.controller_layout = JsonField(
         root.get(), "controller_layout", settings.controller_layout);
-    // The platform default changed once (RK3566 handhelds, v1 -> v2). A user who
-    // explicitly picks the other mapping carries version 2 and keeps it.
-    if (JsonInt(root.get(), "controller_layout_version", 0) < 2)
+    // The platform default changed (RK3566 handhelds, v1 -> v3). Re-assert it
+    // once for anyone below v3; a user who explicitly re-picks the other mapping
+    // carries version 3 and keeps it.
+    if (JsonInt(root.get(), "controller_layout_version", 0) < 3)
         settings.controller_layout = kDefaultControllerLayout;
     settings.stream_mode = JsonField(root.get(), "stream_mode", settings.stream_mode);
     settings.image_quality_mode = JsonField(
@@ -431,7 +432,7 @@ bool SaveStreamSettings(const StreamSettings& settings)
         root.get(), "persist_game_settings", json_boolean(clean.persist_game_settings));
     json_object_set_new(
         root.get(), "controller_layout", json_string(clean.controller_layout.c_str()));
-    json_object_set_new(root.get(), "controller_layout_version", json_integer(2));
+    json_object_set_new(root.get(), "controller_layout_version", json_integer(3));
     json_object_set_new(root.get(), "mouse_speed_percent", json_integer(clean.mouse_speed_percent));
     json_object_set_new(root.get(), "stream_mode", json_string(clean.stream_mode.c_str()));
     json_object_set_new(

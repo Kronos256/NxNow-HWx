@@ -223,6 +223,11 @@ int main(int argc, char* argv[])
         // BUTTON_START globally to Application::quit() before StreamView sees it.
         brls::Application::setGlobalQuit(false);
         brls::Application::setFPSStatus(false);
+        // The face-button mapping also swaps the interface buttons. Borealis
+        // dispatches its own swapped controller state, while the stream view
+        // builds the cloud input from the raw state with the same setting
+        // (MapFaceButtons); without this the UI needs B instead of A to confirm.
+        brls::Application::setSwapInputKeys(startup_settings.controller_layout == "Xbox");
 #if defined(NXNOW_LINUX)
         // Frame-driven presentation: while a stream runs and no new decoded
         // frame is ready, skip drawing/presenting so we present once per

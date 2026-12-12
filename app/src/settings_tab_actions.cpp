@@ -603,6 +603,9 @@ bool SettingsTab::ToggleControllerLayout(brls::View* view)
     (void)view;
     draft_settings_.controller_layout =
         draft_settings_.controller_layout == "Switch" ? "Xbox" : "Switch";
+    // Keep the interface buttons in step with the setting (Borealis reads its
+    // own swapped state; the stream view applies the same swap when sending).
+    brls::Application::setSwapInputKeys(draft_settings_.controller_layout == "Xbox");
     MarkDirty();
     return true;
 }
