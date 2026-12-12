@@ -369,3 +369,7 @@ private:
     nxnow::NetworkConnectionInfo network_info_ {};
     bool internet_connected_ = true;
 };
+
+// True while a StreamView exists (a game is streaming); used by the app's
+// frame-driven presentation gate.
+bool StreamViewActive();

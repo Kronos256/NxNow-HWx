@@ -23,6 +23,8 @@
 
 #include "main_activity.hpp"
 #include "app_paths.hpp"
+#include "StreamView.hpp"
+#include "stream/ffmpeg/AVFrameHolder.hpp"
 #include "cover_image_cache.hpp"
 #include "gfn_client.hpp"
 #include "home_shortcut.hpp"
@@ -220,6 +222,13 @@ int main(int argc, char* argv[])
         // BUTTON_START globally to Application::quit() before StreamView sees it.
         brls::Application::setGlobalQuit(false);
         brls::Application::setFPSStatus(false);
+        // Frame-driven presentation: while a stream runs and no new decoded
+        // frame is ready, skip drawing/presenting so we present once per
+        // arriving frame (like the Luna client) instead of on a fixed tick.
+        brls::Application::setFrameGate([] {
+            return StreamViewActive() &&
+                   AVFrameHolder::instance().getFrameQueueSize() == 0;
+        });
         // L1 + Select + Start quits locally. Under NxNow-KMS the kiosk (and its
         // exit hotkey) is stopped, so the app must handle its own quit; this
         // also works in the normal Wayland mode.
