@@ -235,6 +235,9 @@ namespace brls
 {
 
 static double scaleFactor = 1.0;
+// Start of the current Application::frame() (set in beginFrame): used to split
+// a slow frame into CPU draw time and swap time.
+static std::chrono::steady_clock::time_point sdlFrameBegin {};
 
 #ifdef BOREALIS_USE_METAL
 static SDL_MetalView metalView = nullptr;
@@ -697,6 +700,7 @@ SDLVideoContext::SDLVideoContext(std::string windowTitle, uint32_t windowWidth, 
 
 void SDLVideoContext::beginFrame()
 {
+    sdlFrameBegin = std::chrono::steady_clock::now();
 #if defined(BOREALIS_USE_OPENGL)
     if (g_kmsRotate.enabled)
     {
@@ -730,9 +734,17 @@ void SDLVideoContext::endFrame()
     if (g_kmsRotate.enabled)
         kmsRotateBlit();
     const auto swap_started = std::chrono::steady_clock::now();
+    const int64_t draw_us =
+        sdlFrameBegin.time_since_epoch().count() != 0
+            ? std::chrono::duration_cast<std::chrono::microseconds>(
+                  swap_started - sdlFrameBegin).count()
+            : 0;
     SDL_GL_SwapWindow(this->window);
     const int64_t swap_us = std::chrono::duration_cast<std::chrono::microseconds>(
         std::chrono::steady_clock::now() - swap_started).count();
+    if (draw_us + swap_us > 17500)
+        brls::Logger::info("slow_frame draw_us={} swap_us={} total_us={}", draw_us,
+                           swap_us, draw_us + swap_us);
     static uint64_t swaps = 0;
     static int64_t swap_sum = 0, swap_max = 0;
     swaps++;
