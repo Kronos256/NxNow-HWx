@@ -439,7 +439,13 @@ void StreamView::UpdateStreamEndState(std::chrono::steady_clock::time_point now)
     if (!session_ || stream_end_reason_ != nxnow::StreamEndReason::None)
         return;
 
-    RefreshNetworkInfo(now);
+    // The network monitor refreshes at ~1 s; sampling it every render frame
+    // only adds a mutex + struct/string copy.
+    if (network_info_sampled_at_.time_since_epoch().count() == 0 ||
+        now - network_info_sampled_at_ >= std::chrono::milliseconds(300)) {
+        RefreshNetworkInfo(now);
+        network_info_sampled_at_ = now;
+    }
 
     const StreamTransportHealth health = session_->get_transport_health();
     nxnow::StreamEndSignals signals;

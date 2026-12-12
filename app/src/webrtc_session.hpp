@@ -217,6 +217,9 @@ private:
     std::atomic<size_t> transport_batch_high_water_ {0};
 
     std::string current_state_ = "Initializing";
+    // Last peer state whose "Peer <state>" string current_state_ holds, so the
+    // per-frame poll() does not rebuild it while the state is unchanged.
+    int last_poll_state_ = -1;
     std::atomic<int> packets_received_ {0};
     std::atomic<int> frames_decoded_ {0};
     std::atomic<int> decode_errors_ {0};

@@ -206,6 +206,10 @@ private:
     nxnow::QueueView* preparing_view_ = nullptr;
     bool cloud_stop_requested_ = false;
     bool debug_diagnostics_ = false;
+    // ready_for_input() takes the peer mutex; computed once per frame in draw().
+    bool input_ready_ = false;
+    // The network monitor refreshes at ~1 s; avoid sampling it every frame.
+    std::chrono::steady_clock::time_point network_info_sampled_at_ {};
     bool stats_overlay_enabled_ = false;
     bool stream_overlay_visible_ = false;
     std::unique_ptr<nxnow::StreamOverlayView> stream_overlay_view_;

@@ -257,6 +257,9 @@ void StreamView::StopCloudSessionAsync() {
 void StreamView::draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style, brls::FrameContext* ctx) {
     if (session_) {
         session_->poll();
+        // ready_for_input() takes the peer mutex the network worker holds;
+        // cache it once per frame instead of calling it several times.
+        input_ready_ = session_->ready_for_input();
         UpdateInlineKeyboard();
 
 
@@ -287,7 +290,7 @@ void StreamView::draw(NVGcontext* vg, float x, float y, float width, float heigh
             keyboard_visible_, keyboard_button_held, pending_keyboard_->size() != 0, input_now);
         if (keyboard_ui_blocked_ && !native_keyboard_owns_input) SetKeyboardUiBlocked(false);
         PollControllerStates(input_now);
-        gamepad_presence_.Update(session_->ready_for_input(), controller_connected_,
+        gamepad_presence_.Update(input_ready_, controller_connected_,
             [this](uint8_t controller, uint16_t bitmap) {
                 return session_->send_gamepad_input(controller, bitmap, 0, 0, 0, 0, 0, 0, 0);
             });
@@ -434,7 +437,7 @@ void StreamView::draw(NVGcontext* vg, float x, float y, float width, float heigh
             if (button != brls::BUTTON_START && state.buttons[button])
                 intro_other_button = true;
         const bool intro_context = intro_shortcuts_enabled_ && !keyboard_owned_input &&
-            !keyboard_release_guard_ && session_->ready_for_input();
+            !keyboard_release_guard_ && input_ready_;
         const auto intro = intro_shortcut_.Update(plus_down_for_overlay, intro_other_button,
             intro_context, chord_now_ms);
         if (!intro_context || intro_other_button)
@@ -451,7 +454,7 @@ void StreamView::draw(NVGcontext* vg, float x, float y, float width, float heigh
         for (int button = 0; button < brls::_BUTTON_MAX; ++button)
             if (button != brls::BUTTON_BACK && state.buttons[button]) escape_companion = true;
         if (mouse_escape_key_.Update(minus_down, escape_companion,
-                launcher_mouse_.mouse_mode() && !keyboard_owned_input && session_->ready_for_input()))
+                launcher_mouse_.mouse_mode() && !keyboard_owned_input && input_ready_))
             mouse_escape_until_ = input_now + std::chrono::milliseconds(120);
         if (escape_companion || keyboard_owned_input) mouse_escape_until_ = {};
         const bool escape_pulse = input_now < intro_escape_until_ || input_now < mouse_escape_until_;
@@ -551,7 +554,7 @@ void StreamView::draw(NVGcontext* vg, float x, float y, float width, float heigh
         // Release any gamepad buttons before opening WoW chat or sending text.
         // Repeated neutral reports during typing can steal text focus in games.
         const bool neutral_ready = !virtual_keyboard_capture_.active() || keyboard_neutralization_.Complete(controller_connected_);
-        pending_keyboard_->Drain(session_->ready_for_input() && neutral_ready, [this, input_now](const auto& event) {
+        pending_keyboard_->Drain(input_ready_ && neutral_ready, [this, input_now](const auto& event) {
             const bool sent = session_->send_keyboard_key(event.stroke.keycode, event.stroke.scancode,
                 event.stroke.modifiers, event.pressed);
             if (sent && virtual_keyboard_capture_.active()) virtual_keyboard_capture_.Quiet(input_now);

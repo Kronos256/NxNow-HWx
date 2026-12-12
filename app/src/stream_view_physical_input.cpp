@@ -61,7 +61,7 @@ void StreamView::ReleasePhysicalInputs()
 void StreamView::UpdatePhysicalInputs(bool enabled, bool escape_pulse,
                                       std::chrono::steady_clock::time_point now)
 {
-    enabled = enabled && session_ && session_->ready_for_input();
+    enabled = enabled && session_ && input_ready_;
 #ifdef __SWITCH__
     std::array<HidKeyboardState, 17> keyboard;
     const auto keyboard_count = hidGetKeyboardStates(keyboard.data(), keyboard.size());

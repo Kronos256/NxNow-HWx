@@ -42,7 +42,7 @@ nxnow::input::LauncherMouseDecision StreamView::UpdateLauncherMouse(
         sample.r3 = state.buttons[brls::BUTTON_RSB];
     }
     sample.speed_percent = mouse_speed_percent_;
-    sample.enabled = enabled && source >= 0 && session_ && session_->ready_for_input();
+    sample.enabled = enabled && source >= 0 && session_ && input_ready_;
     if (launcher_mouse_updated_at_.time_since_epoch().count() != 0)
         sample.elapsed_seconds = std::chrono::duration<double>(now - launcher_mouse_updated_at_).count();
     launcher_mouse_updated_at_ = now;

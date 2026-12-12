@@ -332,7 +332,7 @@ void StreamView::UpdateGameplayInputCapture(
 
     if (virtual_keyboard_capture_.active())
     {
-        keyboard_neutralization_.Update(session_->ready_for_input(), controller_connected_,
+        keyboard_neutralization_.Update(input_ready_, controller_connected_,
             [this](uint8_t controller, uint16_t bitmap) {
                 return session_->send_gamepad_input(controller, bitmap, 0, 0, 0, 0, 0, 0, 0);
             });

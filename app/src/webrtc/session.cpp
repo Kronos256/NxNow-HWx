@@ -478,7 +478,12 @@ void WebRtcSession::poll() {
         }
 
         const PeerConnectionState state = peer_connection_get_state(pc_);
-        current_state_ = std::string("Peer ") + peer_connection_state_to_string(state);
+        // Rebuild the string only when the state changes: poll() runs every
+        // frame on the render thread while streaming.
+        if (static_cast<int>(state) != last_poll_state_) {
+            current_state_ = std::string("Peer ") + peer_connection_state_to_string(state);
+            last_poll_state_ = static_cast<int>(state);
+        }
         if (state == PEER_CONNECTION_COMPLETED) {
             bool keyframe_needed = false;
             {
