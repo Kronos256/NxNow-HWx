@@ -212,6 +212,17 @@ int main(int argc, char* argv[])
         // BUTTON_START globally to Application::quit() before StreamView sees it.
         brls::Application::setGlobalQuit(false);
         brls::Application::setFPSStatus(false);
+        // L1 + Select + Start quits locally. Under NxNow-KMS the kiosk (and its
+        // exit hotkey) is stopped, so the app must handle its own quit; this
+        // also works in the normal Wayland mode.
+        brls::Application::getRunLoopEvent()->subscribe([] {
+            static brls::ControllerState combo {};
+            brls::Application::getPlatform()->getInputManager()
+                ->updateUnifiedControllerState(&combo);
+            if (combo.buttons[brls::BUTTON_LB] && combo.buttons[brls::BUTTON_BACK] &&
+                combo.buttons[brls::BUTTON_START])
+                brls::Application::quit();
+        });
         nxnow::SetStreamDiagnosticsEnabled(
             startup_settings.debug_diagnostics);
 

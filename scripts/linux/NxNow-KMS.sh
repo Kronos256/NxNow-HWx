@@ -9,7 +9,9 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 UNIT="nxnow-kms"
 
 systemctl stop "${UNIT}.service" >/dev/null 2>&1
-systemd-run --unit="$UNIT" --collect --quiet \
+# --wait keeps this launcher alive as ES's child until the session ends, so ES
+# does not react to a premature "port exited"; the worker runs in its own unit.
+systemd-run --unit="$UNIT" --collect --wait --quiet \
   /bin/sh "$HERE/NxNow-KMS.worker.sh"
 
 exit 0
