@@ -19,7 +19,7 @@ Tested on a **Powkiddy RGB10MAX3** running **ROCKNIX** (RK3566, Mali-G52, Hantro
 
 - **Decoder** (`app/src/stream/ffmpeg/FFmpegVideoDecoder.*`): selects `v4l2request` for H.264 when a `/dev/media*` node exists; the Hantro keeps the DRM PRIME frame.
 - **Zero-copy / renderer** (`app/src/stream/OpenGL/GLVideoRenderer.*`): imports the dma-buf with `EGL_LINUX_DMA_BUF_EXT` (plane fds/offsets/pitches + modifiers, BT.601 narrow range) into a `GL_TEXTURE_EXTERNAL_OES` and draws it with an external-OES shader.
-- **KMS rotate** (`extern/borealis/library/lib/platforms/sdl/sdl_video.cpp`): with `NXNOW_KMS_ROTATE=1`, Borealis renders its 1280×720 UI into an offscreen FBO and blits it 90° CCW into the 720×1280 backbuffer before the swap; GL state is saved/restored so NanoVG's cache stays valid.
+- **KMS rotate** (`extern/borealis/library/lib/platforms/sdl/sdl_video.cpp`): with `NXNOW_KMS_ROTATE=1`, the app draws straight into the portrait 720×1280 backbuffer and rotates as it draws — NanoVG's root transform (`Application::frame`) and the video vertex shaders map the landscape 1280×720 space 90° CCW. No offscreen FBO or full-screen blit pass.
 - **Frame-driven gate** (`Application::setFrameGate`): while a stream runs and no new picture is ready, the loop skips the draw+swap (holding the last frame) but still calls `session_->poll()` so WebRTC never stalls; it never skips before the first frame.
 - **Pacing** (`app/src/stream/ffmpeg/AVFrameHolder.*`): the ready-picture queue implements the five pacing levels.
 - Details: **[docs/RK3566-LINUX.md](docs/RK3566-LINUX.md)**.

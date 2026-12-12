@@ -1,9 +1,14 @@
 static const char* vertex_shader_string_core = R"glsl(
 #version 140
 in vec2 position;
+uniform float u_rotate;
 out mediump vec2 tex_position;
 void main() {
-    gl_Position = vec4(position, 1.0, 1.0);
+    // NxNow KMS rotate: map the landscape logical quad 90 degrees CCW into the
+    // portrait framebuffer. tex_position stays tied to the unrotated quad, so
+    // the picture rotates with it.
+    vec2 p = (u_rotate > 0.5) ? vec2(-position.y, position.x) : position;
+    gl_Position = vec4(p, 1.0, 1.0);
     tex_position = vec2((position.x * 0.5 + 0.5), (0.5 - position.y * 0.5));
 }
 )glsl";
@@ -57,10 +62,15 @@ void main() {
 
 static const char* vertex_shader_string = R"glsl(#version 300 es
 in vec2 position;
+uniform float u_rotate;
 out vec2 tex_position;
 
 void main() {
-    gl_Position = vec4(position, 1, 1);
+    // NxNow KMS rotate: map the landscape logical quad 90 degrees CCW into the
+    // portrait framebuffer. tex_position stays tied to the unrotated quad, so
+    // the picture rotates with it.
+    vec2 p = (u_rotate > 0.5) ? vec2(-position.y, position.x) : position;
+    gl_Position = vec4(p, 1, 1);
     tex_position = vec2((position.x * 0.5 + 0.5), (0.5 - position.y * 0.5));
 }
 )glsl";

@@ -72,10 +72,14 @@ std::unique_ptr<brls::D3D11Context> D3D11_CONTEXT;
 #if defined(BOREALIS_USE_OPENGL)
 namespace
 {
-// KMS direct mode: Borealis renders its 1280x720 logical UI into an offscreen
-// FBO, then a 90-degree counter-clockwise blit puts it into the portrait
-// 720x1280 backbuffer. Enabled only when NXNOW_KMS_ROTATE is set (the
-// "NxNow (Direct)" launcher), so the normal Wayland build is unchanged.
+// KMS direct mode: the panel is portrait 720x1280 but the interface is laid
+// out landscape 1280x720. Instead of drawing the whole scene into an offscreen
+// FBO and then blitting it rotated (an extra full-screen pass every frame),
+// the interface and the video rotate themselves as they are drawn: NanoVG's
+// root transform (Application::frame) and the video vertex shader each map the
+// landscape space 90 degrees counter-clockwise into the portrait backbuffer.
+// Enabled only when NXNOW_KMS_ROTATE is set (the "NxNow-KMS" launcher), so the
+// normal Wayland build is unchanged.
 struct KmsRotateState
 {
     bool enabled = false;
@@ -83,26 +87,8 @@ struct KmsRotateState
     int srcH    = 0;
     int dstW    = 0; // drawable portrait size
     int dstH    = 0;
-    GLuint fbo = 0, tex = 0, rbo = 0, prog = 0, vbo = 0, vao = 0;
-    GLint aPos = -1, aUv = -1, uTex = -1;
 };
 static KmsRotateState g_kmsRotate;
-
-static GLuint kmsRotateCompile(GLenum type, const char* src)
-{
-    GLuint s = glCreateShader(type);
-    glShaderSource(s, 1, &src, nullptr);
-    glCompileShader(s);
-    GLint ok = 0;
-    glGetShaderiv(s, GL_COMPILE_STATUS, &ok);
-    if (!ok)
-    {
-        char log[512];
-        glGetShaderInfoLog(s, sizeof(log), nullptr, log);
-        brls::Logger::error("sdl: KMS rotate shader: {}", log);
-    }
-    return s;
-}
 
 static void kmsRotateInit(int drawableW, int drawableH)
 {
@@ -112,120 +98,12 @@ static void kmsRotateInit(int drawableW, int drawableH)
     s.srcW = drawableH;
     s.srcH = drawableW;
 
-    glGenFramebuffers(1, &s.fbo);
-    glBindFramebuffer(GL_FRAMEBUFFER, s.fbo);
-    glGenTextures(1, &s.tex);
-    glBindTexture(GL_TEXTURE_2D, s.tex);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, s.srcW, s.srcH, 0, GL_RGBA,
-                 GL_UNSIGNED_BYTE, nullptr);
-    // Exact 90-degree, 1:1 rotation: nearest sampling is pixel-exact and
-    // cheaper than linear filtering on the Mali GPU.
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
-                           s.tex, 0);
-    glGenRenderbuffers(1, &s.rbo);
-    glBindRenderbuffer(GL_RENDERBUFFER, s.rbo);
-    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, s.srcW, s.srcH);
-    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT,
-                              GL_RENDERBUFFER, s.rbo);
-    bool complete =
-        glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
-
-    const char* vs =
-        "#version 300 es\n"
-        "in vec2 a_pos; in vec2 a_uv; out vec2 v_uv;\n"
-        "void main(){ v_uv=a_uv; gl_Position=vec4(a_pos,0.0,1.0); }\n";
-    const char* fs =
-        "#version 300 es\n"
-        "precision mediump float; in vec2 v_uv; uniform sampler2D u_tex; out vec4 o;\n"
-        "void main(){ o = texture(u_tex, v_uv); }\n";
-    GLuint v = kmsRotateCompile(GL_VERTEX_SHADER, vs);
-    GLuint f = kmsRotateCompile(GL_FRAGMENT_SHADER, fs);
-    s.prog = glCreateProgram();
-    glAttachShader(s.prog, v);
-    glAttachShader(s.prog, f);
-    glLinkProgram(s.prog);
-    glDeleteShader(v);
-    glDeleteShader(f);
-    s.aPos = glGetAttribLocation(s.prog, "a_pos");
-    s.aUv  = glGetAttribLocation(s.prog, "a_uv");
-    s.uTex = glGetUniformLocation(s.prog, "u_tex");
-
-    // 90 degrees counter-clockwise (validated on the device). BL,BR,TL,TR.
-    const float verts[] = {
-        -1, -1, 0, 1, 1, -1, 0, 0, -1, 1, 1, 1, 1, 1, 1, 0,
-    };
-    glGenBuffers(1, &s.vbo);
-    glGenVertexArrays(1, &s.vao);
-    glBindVertexArray(s.vao);
-    glBindBuffer(GL_ARRAY_BUFFER, s.vbo);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(verts), verts, GL_STATIC_DRAW);
-    glEnableVertexAttribArray(s.aPos);
-    glVertexAttribPointer(s.aPos, 2, GL_FLOAT, GL_FALSE, sizeof(float) * 4,
-                          (void*)0);
-    glEnableVertexAttribArray(s.aUv);
-    glVertexAttribPointer(s.aUv, 2, GL_FLOAT, GL_FALSE, sizeof(float) * 4,
-                          (void*)(sizeof(float) * 2));
-    glBindVertexArray(0);
-
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    s.enabled = complete;
-    brls::Logger::info("sdl: KMS rotate {} ({}x{} -> {}x{})",
-                       complete ? "ready" : "FBO incomplete", s.srcW, s.srcH,
+    s.enabled = true;
+    // The interface (Application::frame) and the video renderer read this to
+    // rotate their own draw into the portrait framebuffer.
+    brls::Application::portraitRotate = true;
+    brls::Logger::info("sdl: KMS rotate ready ({}x{} -> {}x{})", s.srcW, s.srcH,
                        s.dstW, s.dstH);
-}
-
-static void kmsRotateBlit()
-{
-    KmsRotateState& s = g_kmsRotate;
-    if (!s.enabled)
-        return;
-
-    GLint prog, active, buf, tex0;
-    GLint vao = 0;
-    GLboolean depth, blend, scissor, cull, stencil;
-    // The framebuffer and viewport are re-established by beginFrame every
-    // frame, so they are not saved/restored here.
-    glGetIntegerv(GL_CURRENT_PROGRAM, &prog);
-    glGetIntegerv(GL_ACTIVE_TEXTURE, &active);
-    glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &buf);
-    glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &vao);
-    glGetBooleanv(GL_DEPTH_TEST, &depth);
-    glGetBooleanv(GL_BLEND, &blend);
-    glGetBooleanv(GL_SCISSOR_TEST, &scissor);
-    glGetBooleanv(GL_CULL_FACE, &cull);
-    glGetBooleanv(GL_STENCIL_TEST, &stencil);
-    glActiveTexture(GL_TEXTURE0);
-    glGetIntegerv(GL_TEXTURE_BINDING_2D, &tex0);
-
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    glViewport(0, 0, s.dstW, s.dstH);
-    glDisable(GL_DEPTH_TEST);
-    glDisable(GL_BLEND);
-    glDisable(GL_SCISSOR_TEST);
-    glDisable(GL_CULL_FACE);
-    glDisable(GL_STENCIL_TEST);
-    glUseProgram(s.prog);
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, s.tex);
-    glUniform1i(s.uTex, 0);
-    glBindVertexArray(s.vao);
-    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
-
-    glBindVertexArray(vao);
-    glBindBuffer(GL_ARRAY_BUFFER, buf);
-    glUseProgram(prog);
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, tex0);
-    glActiveTexture(active);
-    if (depth) glEnable(GL_DEPTH_TEST); else glDisable(GL_DEPTH_TEST);
-    if (blend) glEnable(GL_BLEND); else glDisable(GL_BLEND);
-    if (scissor) glEnable(GL_SCISSOR_TEST); else glDisable(GL_SCISSOR_TEST);
-    if (cull) glEnable(GL_CULL_FACE); else glDisable(GL_CULL_FACE);
-    if (stencil) glEnable(GL_STENCIL_TEST); else glDisable(GL_STENCIL_TEST);
 }
 } // namespace
 #endif
@@ -703,8 +581,10 @@ void SDLVideoContext::beginFrame()
 #if defined(BOREALIS_USE_OPENGL)
     if (g_kmsRotate.enabled)
     {
-        glBindFramebuffer(GL_FRAMEBUFFER, g_kmsRotate.fbo);
-        glViewport(0, 0, g_kmsRotate.srcW, g_kmsRotate.srcH);
+        // Pre-rotate mode: no offscreen buffer, draw straight into the
+        // portrait backbuffer with the whole drawable as the viewport.
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glViewport(0, 0, g_kmsRotate.dstW, g_kmsRotate.dstH);
     }
 #endif
 #ifdef  __SWITCH__ // TODO: Not work, needs to be implemented properly to apply correct screen resolution on Switch (example in GLFW video)
@@ -730,13 +610,6 @@ void SDLVideoContext::beginFrame()
 void SDLVideoContext::endFrame()
 {
 #ifdef BOREALIS_USE_OPENGL
-    int64_t blit_us = 0;
-    if (g_kmsRotate.enabled) {
-        const auto blit_started = std::chrono::steady_clock::now();
-        kmsRotateBlit();
-        blit_us = std::chrono::duration_cast<std::chrono::microseconds>(
-            std::chrono::steady_clock::now() - blit_started).count();
-    }
     const auto swap_started = std::chrono::steady_clock::now();
     const int64_t draw_us =
         sdlFrameBegin.time_since_epoch().count() != 0
@@ -748,8 +621,8 @@ void SDLVideoContext::endFrame()
         std::chrono::steady_clock::now() - swap_started).count();
     if (draw_us + swap_us > 17500)
         brls::Logger::info(
-            "slow_frame draw_us={} blit_us={} swap_us={} total_us={}", draw_us,
-            blit_us, swap_us, draw_us + swap_us);
+            "slow_frame draw_us={} swap_us={} total_us={}", draw_us,
+            swap_us, draw_us + swap_us);
     static uint64_t swaps = 0;
     static int64_t swap_sum = 0, swap_max = 0;
     swaps++;

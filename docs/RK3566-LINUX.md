@@ -197,9 +197,12 @@ the same libmali GLES stack KWin uses), so no custom DRM/atomic code is needed.
 
 Implemented as **NxNow-KMS**:
 
-- `extern/borealis/.../sdl_video.cpp` gains an `NXNOW_KMS_ROTATE=1` path: render
-  into a 1280x720 FBO, then blit it 90° CCW into the 720x1280 backbuffer; GL
-  state is saved/restored around the blit so NanoVG's cache stays valid.
+- `extern/borealis/.../sdl_video.cpp` gains an `NXNOW_KMS_ROTATE=1` path that
+  draws straight into the portrait 720x1280 backbuffer (no offscreen buffer):
+  NanoVG's root transform (`Application::frame`) and the video vertex shaders
+  rotate the landscape 1280x720 space **90° counter-clockwise** as they draw.
+  This removes the extra full-screen FBO + blit pass (~0.55 ms/frame on the
+  Mali-G52) and the depth/stencil buffer it needed.
 - `scripts/linux/NxNow-KMS.sh` starts a detached transient unit
   (`NxNow-KMS.worker.sh`) that stops `essway`/`kwin`, runs the app with
   `SDL_VIDEODRIVER=kmsdrm`, and always restarts them on exit.
@@ -216,6 +219,12 @@ presentation** (see below) — drops fell from ~6/s to **~0.83/s** with `out fps
 **~59**. `present_swap` is a vblank-wait counter, not a latency metric. A real
 flip timestamp would need the DRM flip taken away from SDL (custom GBM/atomic),
 so it was not added; pacing is judged by `catchUp` and `in/out fps`.
+
+The direct mode used to render into a 1280x720 FBO and then blit it rotated
+(~0.55 ms of a full-screen textured quad per frame). That blit is gone: the
+interface and the video rotate their own draw, so `slow_frame` no longer reports
+`blit_us` and the frame has that ~0.55 ms more headroom before the 16.68 ms
+vblank (which is where the occasional >1-vblank hold came from).
 
 ### Normal play and diagnostics
 
@@ -275,10 +284,15 @@ and only draws while it is switched on.
       a detached transient unit (`NxNow-KMS.worker.sh`) that stops
       `essway`/`kwin`, runs NxNow with `SDL_VIDEODRIVER=kmsdrm` and
       `NXNOW_KMS_ROTATE=1`, then always restarts them (trap on exit). The SDL
-      backend renders the 1280x720 UI into an FBO and blits it 90 CCW into the
-      720x1280 backbuffer. Verified on the device: library menu upright, kiosk
-      restored after exit. Remaining: touch/mouse coordinate mapping and an
-      audio check under KMS; gamepad works through SDL's evdev layer.
+      backend draws straight into the portrait backbuffer and rotates the
+      landscape UI 90 CCW as it draws. Verified on the device: library menu
+      upright, kiosk restored after exit. Remaining: touch/mouse coordinate
+      mapping and an audio check under KMS; gamepad works through SDL's evdev
+      layer.
+- [x] **Pre-rotate render** (replaces the FBO + blit): the interface rotates in
+      NanoVG's root transform and the video rotates in its vertex shaders, so
+      there is no extra full-screen pass — the ~0.55 ms/frame blit is gone and
+      the frame has more headroom before the vblank.
 - [x] **Frame pacing** expanded to a 5-way setting (Off / Balanced / Smooth /
       **Lowest latency** / **Lazy mailbox**), default **Lowest latency**.
 - [x] **Frame-driven presentation**: the Borealis loop skips draw+swap while a

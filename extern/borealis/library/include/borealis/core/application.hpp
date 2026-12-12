@@ -95,6 +95,15 @@ class Application
 
     inline static unsigned windowWidth, windowHeight;
 
+    /**
+     * NxNow: KMS direct mode only. The interface is laid out landscape
+     * 1280x720 but the panel is portrait 720x1280; when this is set the
+     * interface (Application::frame) and the video renderer rotate their own
+     * draw 90 degrees CCW into the portrait framebuffer, instead of an extra
+     * full-screen blit. Set by the SDL KMS rotate path (NXNOW_KMS_ROTATE).
+     */
+    inline static bool portraitRotate = false;
+
     inline static int windowXPos, windowYPos;
 
     /**

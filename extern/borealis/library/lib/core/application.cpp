@@ -819,6 +819,19 @@ void Application::frame()
     nvgBeginFrame(frameContext.vg, Application::windowWidth, Application::windowHeight, scaleFactor);
     nvgTranslate(frameContext.vg, Application::contentInsetLeft, Application::contentInsetTop);
     nvgScale(frameContext.vg, Application::windowScale, Application::windowScale);
+#if defined(BOREALIS_USE_OPENGL)
+    // KMS direct mode: rotate the landscape interface 90 degrees CCW into the
+    // portrait framebuffer as it is drawn (the SDL "KMS rotate" path sets
+    // portraitRotate). windowWidth/windowHeight stay the landscape logical
+    // size, so the layout is unchanged and only the final draw is rotated; the
+    // matching rotation for the video is in GLVideoRenderer.
+    if (Application::portraitRotate)
+    {
+        const float W = (float)Application::windowWidth;
+        const float H = (float)Application::windowHeight;
+        nvgTransform(frameContext.vg, 0.0f, -H / W, W / H, 0.0f, 0.0f, H);
+    }
+#endif
 
     std::vector<View*> viewsToDraw;
 

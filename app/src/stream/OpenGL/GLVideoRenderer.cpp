@@ -36,6 +36,21 @@ static inline uint64_t LiGetMillis() {
 
 #include "GLShaders.hpp"
 
+namespace
+{
+// NxNow KMS direct mode: when set, the video vertex shaders map the landscape
+// logical quad 90 degrees CCW into the portrait framebuffer (Application::frame
+// rotates the interface the same way), instead of an extra full-screen blit.
+inline bool kmsRotateEnabled()
+{
+#if defined(NXNOW_LINUX)
+    return brls::Application::portraitRotate;
+#else
+    return false;
+#endif
+}
+} // namespace
+
 #ifdef __SWITCH__
 #include <sys/stat.h>
 #endif
@@ -334,9 +349,14 @@ using NxnowGlImageTargetTexture = void (*)(GLenum, void*);
 
 const char* kDrmVertexShader = R"glsl(
 attribute vec2 position;
+uniform float u_rotate;
 varying vec2 tex;
 void main() {
-    gl_Position = vec4(position, 0.0, 1.0);
+    // NxNow KMS rotate: map the landscape logical quad 90 degrees CCW into the
+    // portrait framebuffer. tex stays tied to the unrotated quad, so the
+    // picture rotates with it.
+    vec2 p = (u_rotate > 0.5) ? vec2(-position.y, position.x) : position;
+    gl_Position = vec4(p, 0.0, 1.0);
     tex = vec2(position.x * 0.5 + 0.5, 0.5 - position.y * 0.5);
 }
 )glsl";
@@ -446,6 +466,7 @@ bool GLVideoRenderer::initializeDrm() {
     }
     m_drm_picture_uniform = glGetUniformLocation(m_drm_program, "picture");
     m_drm_uv_uniform = glGetUniformLocation(m_drm_program, "uv_data");
+    m_drm_rotate_uniform = glGetUniformLocation(m_drm_program, "u_rotate");
 
     glGenTextures(1, &m_drm_texture);
     glBindTexture(GL_TEXTURE_EXTERNAL_OES, m_drm_texture);
@@ -618,6 +639,7 @@ void GLVideoRenderer::drawDrmLatest(int width, int height, AVFrame* frame, uint6
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_EXTERNAL_OES, m_drm_texture);
     glUniform1i(m_drm_picture_uniform, 0);
+    glUniform1f(m_drm_rotate_uniform, kmsRotateEnabled() ? 1.0f : 0.0f);
 
     const float frame_aspect = static_cast<float>(frame->height) / static_cast<float>(frame->width);
     const float screen_aspect = static_cast<float>(height) / static_cast<float>(width);
@@ -865,6 +887,7 @@ void GLVideoRenderer::initialize(AVFrame* frame) {
     m_yuvmat_location = glGetUniformLocation(m_shader_program, "yuvmat");
     m_offset_location = glGetUniformLocation(m_shader_program, "offset");
     m_uv_data_location = glGetUniformLocation(m_shader_program, "uv_data");
+    m_rotate_location = glGetUniformLocation(m_shader_program, "u_rotate");
     m_frame_format = frame->format;
     render_diag_log("gl_uniforms plane0=%d plane1=%d plane2=%d yuvmat=%d offset=%d uv=%d err=0x%x",
                     m_texture_uniform[0],
@@ -1070,6 +1093,7 @@ void GLVideoRenderer::drawLatest(NVGcontext* vg, int width, int height,
     glUniform3fv(m_offset_location, 1, gl_color_offset(color_full));
     glUniformMatrix3fv(m_yuvmat_location, 1, GL_FALSE,
                        gl_color_matrix(frame->colorspace, color_full));
+    glUniform1f(m_rotate_location, kmsRotateEnabled() ? 1.0f : 0.0f);
 
     glClearColor(0, 0, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT);

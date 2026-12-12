@@ -70,6 +70,7 @@ class GLVideoRenderer : public IVideoRenderer {
     GLuint m_drm_vbo = 0;
     GLint m_drm_picture_uniform = -1;
     GLint m_drm_uv_uniform = -1;
+    GLint m_drm_rotate_uniform = -1;
     void* m_drm_display = nullptr;
     void* m_egl_create_image = nullptr;
     void* m_egl_destroy_image = nullptr;
@@ -99,6 +100,7 @@ class GLVideoRenderer : public IVideoRenderer {
     int m_yuvmat_location = -1;
     int m_offset_location = -1;
     int m_uv_data_location = -1;
+    int m_rotate_location = -1;
     int textureWidth[PLANES_NUM_MAX] = {};
     int textureHeight[PLANES_NUM_MAX] = {};
     float borderColor[PLANES_NUM_MAX] = {0.0f, 0.5f, 0.5f};
