@@ -24,6 +24,7 @@
 #include <yoga/event/event.h>
 
 #include <algorithm>
+#include <thread>
 #include <cctype>
 #include <borealis/core/application.hpp>
 #include <borealis/core/font.hpp>
@@ -223,22 +224,28 @@ bool Application::internalMainLoop()
 #endif
     Ticking::updateTickings();
 
-    // Render
-    const auto ui_frame_started = std::chrono::steady_clock::now();
-    Application::frame();
-    const int64_t ui_us = std::chrono::duration_cast<std::chrono::microseconds>(
-        std::chrono::steady_clock::now() - ui_frame_started).count();
-    static uint64_t ui_frames = 0;
-    static int64_t ui_sum = 0, ui_max = 0;
-    ui_frames++;
-    ui_sum += ui_us;
-    ui_max = std::max(ui_max, ui_us);
-    if (ui_frames >= 300) {
-        brls::Logger::info("ui_frame n={} avg={} max={}", ui_frames, ui_sum / static_cast<int64_t>(ui_frames),
-                           ui_max);
-        ui_frames = 0;
-        ui_sum = 0;
-        ui_max = 0;
+    // Render. A frame gate, when installed, lets the loop skip drawing and
+    // presenting while no new video frame is ready (frame-driven presentation,
+    // so the panel holds the last picture instead of showing a repeat).
+    if (Application::frameGate && Application::frameGate()) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    } else {
+        const auto ui_frame_started = std::chrono::steady_clock::now();
+        Application::frame();
+        const int64_t ui_us = std::chrono::duration_cast<std::chrono::microseconds>(
+            std::chrono::steady_clock::now() - ui_frame_started).count();
+        static uint64_t ui_frames = 0;
+        static int64_t ui_sum = 0, ui_max = 0;
+        ui_frames++;
+        ui_sum += ui_us;
+        ui_max = std::max(ui_max, ui_us);
+        if (ui_frames >= 300) {
+            brls::Logger::info("ui_frame n={} avg={} max={}", ui_frames, ui_sum / static_cast<int64_t>(ui_frames),
+                               ui_max);
+            ui_frames = 0;
+            ui_sum = 0;
+            ui_max = 0;
+        }
     }
 
     // Run sync functions
@@ -893,6 +900,11 @@ void Application::exit()
     delete Application::platform;
     Application::platform = nullptr;
     Logger::info("SHUTDOWN: complete");
+}
+
+void Application::setFrameGate(std::function<bool()> gate)
+{
+    Application::frameGate = std::move(gate);
 }
 
 void Application::setGlobalQuit(bool enabled)

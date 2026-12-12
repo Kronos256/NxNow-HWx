@@ -11,6 +11,7 @@
 #include "game_input_policy.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cctype>
 #include <utility>
@@ -57,6 +58,11 @@ void ReturnToHomeActivity()
 
 } // namespace
 
+namespace {
+std::atomic<bool> g_streamViewActive {false};
+}
+bool StreamViewActive() { return g_streamViewActive.load(std::memory_order_relaxed); }
+
 StreamView::StreamView(
     const std::string& signaling_url,
     const std::string& jwt_token,
@@ -75,6 +81,7 @@ StreamView::StreamView(
     , game_title_(game_title) {
     pending_keyboard_ = pending_keyboard ? std::move(pending_keyboard) :
         std::make_shared<nxnow::input::DeferredKeyboardInput>();
+    g_streamViewActive.store(true, std::memory_order_relaxed);
     mouse_speed_percent_ = stream_settings.mouse_speed_percent;
     keyboard_layout_ = stream_settings.keyboard_layout == "auto" ? nxnow::input::SystemKeyboardLayout() :
         nxnow::input::KeyboardLayoutForCloudCode(stream_settings.keyboard_layout);
@@ -150,6 +157,7 @@ StreamView::StreamView(
 }
 
 StreamView::~StreamView() {
+    g_streamViewActive.store(false, std::memory_order_relaxed);
 #ifdef NXNOW_MOBILE
     StopTouchControls();
     nxnow::mobile::SetStreamWifiLock(false);

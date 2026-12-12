@@ -31,6 +31,7 @@
 #include <borealis/views/label.hpp>
 #include <deque>
 #include <functional>
+#include <functional>
 #include <mutex>
 #include <string>
 #include <unordered_map>
@@ -231,6 +232,12 @@ class Application
      * Sets whether BUTTON_START will globally be used to close the application.
      */
     static void setGlobalQuit(bool enabled);
+
+    // Return true from the gate to skip drawing/presenting this loop iteration,
+    // so the loop can present only when a new video frame is ready (frame-driven
+    // presentation, like the Luna client) instead of on a fixed vsync tick.
+    static void setFrameGate(std::function<bool()> gate);
+    inline static std::function<bool()> frameGate;
 
     static void setFPSStatus(bool enabled);
     static bool getFPSStatus();
