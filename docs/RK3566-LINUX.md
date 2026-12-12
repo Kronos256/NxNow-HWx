@@ -243,11 +243,7 @@ and only draws while it is switched on.
   Lowest latency: frame age p95 22 ms -> 16 ms, but drops ~1.4/s -> ~5.9/s,
   because the mailbox skips the normal 1-ahead buffer while our loop is
   clock-driven, not frame-driven.
-- **Luna-style stream loop** (next): Luna's advantage is a minimal stream
-  render loop. NxNow already does not draw the library during a stream
-  (Borealis stops at the non-translucent StreamView), so the remaining gap is
-  the StreamView's own ~2 ms frame (video ~1 ms + overlays/input ~1 ms + blit
-  ~0.55 ms). Slimming that frame is the path to both low latency and smoothness.
+- **Frame-driven presentation (done).** A Borealis frame gate (`Application::setFrameGate`) skips the draw+swap while a stream runs and no new picture is ready, holding the last frame instead of showing a repeat or dropping one. It never skips before the first frame is presented (so the preparing screen draws and the session starts) and still calls `session_->poll()` while holding (so WebRTC never stalls). Measured (clean link): `out fps` 55 -> ~59, `catchUp` drops ~6/s -> ~0.83/s, `reuse` (repeats) ~1082 -> 0, `frameAge` p95 ~14 ms. Late frames become brief holds (`intervalMax` up to ~38 ms) rather than drops — the Luna behavior.
 - Residual judder is the frame running ~0.3-0.8 ms over the 16.68 ms vblank;
   the swap/flip wait is SDL/driver-owned.
 
