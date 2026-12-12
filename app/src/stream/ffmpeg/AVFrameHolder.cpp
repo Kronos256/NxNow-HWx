@@ -232,8 +232,14 @@ AVFrame* AVFrameQueue::pop(bool& reused, uint64_t& generation, int64_t target_pt
         if (nxnow::video::SmoothPacingEnabled()) {
             backlogTicks = 0;
         } else if (presentationStarted && queue.size() > 1) {
+            // A single extra picture is usually a transient decode/network
+            // burst that the next display gap drains; holding it much longer
+            // avoids dropping it (a visible skip). A deeper backlog is a real
+            // latency problem, so trim it promptly. The queue capacity still
+            // bounds the worst case.
+            const size_t backlog_limit_ticks = queue.size() >= 3 ? 3 : 30;
             backlogTicks++;
-            if (backlogTicks >= kBacklogTicksBeforeCatchUp) {
+            if (backlogTicks >= backlog_limit_ticks) {
                 AVFrame* dropped = queue.front();
                 queue.pop_front();
                 generations.pop_front();
