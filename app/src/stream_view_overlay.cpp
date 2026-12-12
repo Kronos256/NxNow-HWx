@@ -398,6 +398,9 @@ void StreamView::BeginStreamEnd(
     network_monitor_.request_stop();
     stream_end_started_at_ = now;
     stream_auto_exit_at_ = now + std::chrono::seconds(15);
+    // The stream is over: stop the frame-driven gate holding the last picture,
+    // so the end notice, the auto-exit countdown and input drawing resume.
+    StreamMarkNotPresenting();
     if (reason == nxnow::StreamEndReason::FreeSessionEnded) {
         session_limit_ended_ = true;
         session_limit_notice_ = SessionLimitNotice::Ended;

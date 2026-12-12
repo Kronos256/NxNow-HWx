@@ -379,3 +379,6 @@ private:
 bool StreamViewActive();
 void StreamPollActive();
 bool StreamPresentedFirstFrame();
+// Called when a stream ends so the frame-driven gate stops holding the last
+// frame and normal drawing (end notice, auto-exit, input) resumes.
+void StreamMarkNotPresenting();

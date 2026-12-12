@@ -65,6 +65,7 @@ StreamView* g_activeStreamView = nullptr;
 }
 bool StreamViewActive() { return g_streamViewActive.load(std::memory_order_relaxed); }
 bool StreamPresentedFirstFrame() { return g_streamPresented.load(std::memory_order_relaxed); }
+void StreamMarkNotPresenting() { g_streamPresented.store(false, std::memory_order_relaxed); }
 void StreamPollActive() { if (g_activeStreamView) g_activeStreamView->PollSession(); }
 void StreamView::PollSession() { if (session_) session_->poll(); }
 

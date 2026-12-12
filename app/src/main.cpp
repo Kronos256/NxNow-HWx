@@ -15,6 +15,7 @@
 #include <SDL3/SDL_main.h>
 #include "platform/mobile_platform.hpp"
 #endif
+#include <chrono>
 #include <cstdlib>
 #include <exception>
 #include <fstream>
@@ -226,15 +227,33 @@ int main(int argc, char* argv[])
         // frame is ready, skip drawing/presenting so we present once per
         // arriving frame (like the Luna client) instead of on a fixed tick.
         brls::Application::setFrameGate([] {
+            static auto last_draw = std::chrono::steady_clock::now();
+            const auto now = std::chrono::steady_clock::now();
             // Do not skip until the stream has presented its first frame, so
             // the "preparing" screen draws and the session can get going.
             if (!StreamViewActive() || !StreamPresentedFirstFrame())
+            {
+                last_draw = now;
                 return false;
+            }
             if (AVFrameHolder::instance().getFrameQueueSize() > 0)
+            {
+                last_draw = now;
                 return false;
+            }
             // No new frame: keep WebRTC alive, then hold (skip draw + swap) so
             // the panel keeps the last picture instead of showing a repeat.
             StreamPollActive();
+            // Bound the hold: if nothing has been drawn for a while (a stalled
+            // or ended stream), draw anyway so end-of-stream detection, the
+            // auto-exit and input forwarding keep running instead of freezing
+            // on the last frame. Steady play is unaffected: a picture arrives
+            // within an interval, so this branch is not reached.
+            if (now - last_draw >= std::chrono::milliseconds(250))
+            {
+                last_draw = now;
+                return false;
+            }
             return true;
         });
         // L1 + Select + Start quits locally. Under NxNow-KMS the kiosk (and its
