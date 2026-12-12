@@ -76,9 +76,9 @@ void SettingsTab::BuildStreamPage()
         [this] { return draft_settings_.zero_copy ? "Enabled" : "Disabled"; },
         [this](brls::View* view) { return ToggleOption(&StreamSettings::zero_copy); }));
     stream->addView(MakeOptionRow("Frame pacing",
-        "How the video queue trades latency for smoothness. Off is the lowest latency; Balanced and Smooth hold an extra frame longer before dropping it; Newest always shows the freshest frame and drops older ones if the screen is behind (the Luna client's model).",
+        "How the video queue trades latency for smoothness. Off is balanced; Balanced and Smooth hold an extra frame longer before dropping it (fewer skips, a little more latency); Lowest latency always shows the freshest frame and drops older ones if the screen is behind (the Luna client's model).",
         [this] {
-            return draft_settings_.frame_pacing == 3 ? "Newest"
+            return draft_settings_.frame_pacing == 3 ? "Lowest latency"
                  : draft_settings_.frame_pacing == 2 ? "Smooth"
                  : draft_settings_.frame_pacing == 1 ? "Balanced" : "Off";
         },
