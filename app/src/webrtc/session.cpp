@@ -51,6 +51,7 @@ int VideoFormatFor(nxnow::video::VideoCodec codec)
 constexpr const char* kNvdecActiveMarker =
     "sdmc:/switch/NXNow/nvdec_active.marker";
 
+#if defined(NXNOW_ENABLE_NVDEC)
 bool ConsumeNvdecCrashMarker()
 {
     std::ifstream marker(kNvdecActiveMarker, std::ios::binary);
@@ -74,6 +75,7 @@ bool CreateNvdecCrashMarker()
     marker.flush();
     return marker.good();
 }
+#endif
 
 std::string MakePeerName()
 {
@@ -130,8 +132,14 @@ WebRtcSession::WebRtcSession(
             android_surface_.reset();
     }
 #endif
+#if defined(NXNOW_ENABLE_NVDEC)
+    // The crash marker belongs to the Tegra NVDEC decoder only. The Linux port
+    // uses V4L2Request, so it must not consume (or create) the marker.
     const bool previous_nvdec_crash = settings_.video_backend == "Auto" &&
                                       ConsumeNvdecCrashMarker();
+#else
+    const bool previous_nvdec_crash = false;
+#endif
     auto_safe_mode_used_ = previous_nvdec_crash;
     const bool force_software = settings_.video_backend == "Software" ||
                                 previous_nvdec_crash;
@@ -204,8 +212,10 @@ WebRtcSession::WebRtcSession(
     else
         video_backend_name_ = "decoder-setup-failed";
 
+#if defined(NXNOW_ENABLE_NVDEC)
     if (decoder_setup_result_ == 0 && decoder_->uses_hardware_frames())
         nvdec_marker_owned_ = CreateNvdecCrashMarker();
+#endif
 }
 
 int WebRtcSession::setup_video_decoder(nxnow::video::VideoCodec codec, bool force_software) {

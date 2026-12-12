@@ -207,14 +207,6 @@ int FFmpegVideoDecoder::setup(int video_format, int width, int height,
     // damage as visible macroblocks instead of holding the previous good frame.
     m_decoder_context->flags2 |= AV_CODEC_FLAG2_FAST;
 
-    // NVDEC submits asynchronously and does not benefit from CPU threads.
-    // Slice threading keeps software decoding parallel without holding
-    // dependent pictures in FFmpeg's frame-thread pipeline, which added
-    // (threads - 1) frames of latency. One Tegra X1 core stays for UI/network.
-    const int decoder_threads = m_uses_hardware_frames ? 1 : 3;
-    m_decoder_context->thread_type = m_uses_hardware_frames ? 0 : FF_THREAD_SLICE;
-    m_decoder_context->thread_count = decoder_threads;
-
     m_decoder_context->width = width;
     m_decoder_context->height = height;
 
@@ -247,6 +239,22 @@ int FFmpegVideoDecoder::setup(int video_format, int width, int height,
 #else
         AVHWDeviceType hwType = AV_HWDEVICE_TYPE_NONE;
 #endif
+
+    // If no hardware decoder was resolved (no media node, or an FFmpeg build
+    // without v4l2request on Linux; likewise any platform that resolves to
+    // NONE), report software frames so the threading, the backend label and the
+    // NVDEC crash marker all follow the decoder really in use, not the stale
+    // preference.
+    if (hwType == AV_HWDEVICE_TYPE_NONE)
+        m_uses_hardware_frames = false;
+
+    // Hardware decoders submit asynchronously and do not benefit from CPU
+    // threads. Slice threading keeps software decoding parallel without holding
+    // dependent pictures in FFmpeg's frame-thread pipeline, which added
+    // (threads - 1) frames of latency. One Tegra X1 core stays for UI/network.
+    const int decoder_threads = m_uses_hardware_frames ? 1 : 3;
+    m_decoder_context->thread_type = m_uses_hardware_frames ? 0 : FF_THREAD_SLICE;
+    m_decoder_context->thread_count = decoder_threads;
 
     int err = 0;
     if (hwType != AV_HWDEVICE_TYPE_NONE) {
