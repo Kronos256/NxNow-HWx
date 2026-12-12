@@ -6,7 +6,7 @@ Work happens on the fork `Kronos256/NxNow-HWx`, branch `rk3566-hwdec`.
 
 ## Target
 
-- Device: POWKIDDY RGB30 class, Rockchip RK3566, aarch64, Mali-G52, KNULLI /
+- Device: POWKIDDY RGB10MAX3 class, Rockchip RK3566, aarch64, Mali-G52, KNULLI /
   ROCKNIX, kernel 7.3.5, Wayland.
 - Video: Hantro VPU `/dev/video0` (`rockchip,rk3568-vpu-dec`), V4L2 Request API,
   S264 only (no HEVC in hardware — same limitation as the LunaONE build).
@@ -109,7 +109,7 @@ NXNOW_DEVICE=root@192.168.1.177 scripts/linux/test_device.sh   # headless run, f
 
 ## Status
 
-The Linux build compiles and runs on the Powkiddy RGB30: Borealis comes up on
+The Linux build compiles and runs on the Powkiddy RGB10MAX3: Borealis comes up on
 SDL3 and OpenGL ES 3.2 (Mali-G52), the DualSense is found, the bundled
 resources load, and the library/sign-in screen renders.
 
@@ -149,7 +149,7 @@ Not done yet: streaming (needs an account) and the hardware H.264 decoder. See
   `GLVideoRenderer` imports the NV12 dma-buf into an EGL external texture
   (plane fd/offset/pitch + modifiers, BT.601/narrow-range hints) and draws it
   with an external-OES shader. No pixel is copied on the CPU. Confirmed on the
-  RGB30 (`GL: dma-buf zero-copy available (modifiers=true)`,
+  RGB10MAX3 (`GL: dma-buf zero-copy available (modifiers=true)`,
   `GL: dma-buf zero-copy frame 1920x1080`) at close to 60 fps. If an import
   fails, zero-copy is disabled for the session and the decoder copies frames
   again.

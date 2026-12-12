@@ -2,7 +2,7 @@
 
 A fork of **[NxNow](https://github.com/kazar-root/NxNow)** (by **KazaR-RooT**, currently **V0.2j**) that runs the same client on **Rockchip RK3566** handhelds (ROCKNIX / KNULLI) under aarch64 Linux, with **hardware H.264 decoding on the Hantro VPU** and a **direct-KMS mode that bypasses the compositor**. This fork is by **Kronos256** and tracks upstream **V0.2j**.
 
-Tested on a **Powkiddy RGB30** (RK3566, Mali-G52, Hantro `rockchip,rk3568-vpu-dec`, 720×1280 DSI panel, KNULLI / ROCKNIX).
+Tested on a **Powkiddy RGB10MAX3** (RK3566, Mali-G52, Hantro `rockchip,rk3568-vpu-dec`, 720×1280 DSI panel, KNULLI / ROCKNIX).
 
 ## What was done
 
@@ -24,7 +24,7 @@ Tested on a **Powkiddy RGB30** (RK3566, Mali-G52, Hantro `rockchip,rk3568-vpu-de
 - **Pacing** (`app/src/stream/ffmpeg/AVFrameHolder.*`): the ready-picture queue implements the five pacing levels.
 - Details: **[docs/RK3566-LINUX.md](docs/RK3566-LINUX.md)**.
 
-## Measurements (RGB30, 720×1280 @ 59.94 Hz)
+## Measurements (RGB10MAX3, 720×1280 @ 59.94 Hz)
 
 - **Hardware + zero-copy**, KMS mode, 720p60 stream: `in / dec / out` ≈ 59.9 / 59.9 / 59 fps, 0 decode errors.
 - **KMS vs KWin (Wayland)**: KMS tightened the frame interval (`drm_timing intervalMax` **18–19 ms** vs **19–22.6 ms**) and removed the >20 ms "slow" frames the compositor introduced.
@@ -36,7 +36,7 @@ Adds `drm_timing`, `present_swap`, `ui_frame`, `slow_present` / `slow_frame` and
 
 ## Releases / Builds
 
-Each build is upstream **NxNow V0.2j** plus the RK3566 work; each row lists only what changed since the previous build.
+Every build is published on the **[Releases](https://github.com/Kronos256/NxNow-HWx/releases)** page as **`V0.2j-HWx-rN.zip`** (upstream **NxNow V0.2j** plus the RK3566 work). Each row below lists only what changed since the previous build.
 
 | Build | Base | Summary |
 | --- | --- | --- |
