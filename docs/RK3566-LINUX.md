@@ -153,6 +153,11 @@ Not done yet: streaming (needs an account) and the hardware H.264 decoder. See
   `GL: dma-buf zero-copy frame 1920x1080`) at close to 60 fps. If an import
   fails, zero-copy is disabled for the session and the decoder copies frames
   again.
+- **Honest decode state.** The port never uses the Switch **NVDEC crash marker**
+  (it could otherwise be left behind by an unclean exit and silently force
+  software decoding with zero-copy off). When no hardware decoder is available
+  (no media node, or an FFmpeg without `v4l2request`), the software fallback
+  uses its slice threads and reports the real backend.
 - **Settings › Streaming** has three rows, applied when a game starts:
   **Hardware decoding** (on = Hantro VPU, off = software), **Zero-copy**
   (on = import the dma-buf, off = copy the frames) and **Smooth frame pacing**.
@@ -205,11 +210,16 @@ Implemented as **NxNow-KMS**:
   Mali-G52) and the depth/stencil buffer it needed.
 - `scripts/linux/NxNow-KMS.sh` starts a detached transient unit
   (`NxNow-KMS.worker.sh`) that stops `essway`/`kwin`, runs the app with
-  `SDL_VIDEODRIVER=kmsdrm`, and always restarts them on exit.
+  `SDL_VIDEODRIVER=kmsdrm`, and always restarts them on exit. The launcher runs
+  the worker with bash, the worker installs the restore trap and traps
+  TERM/INT/HUP **before** stopping the kiosk, and the unit carries an
+  `ExecStopPost` restore, so the compositor returns on every exit path
+  (including a forced kill).
 - `L1+Select+Start` quits in-app (the kiosk's exit hotkey is gone under KMS);
   this also works in Wayland mode.
-- Not done yet: touch/mouse coordinate mapping through the inverse rotation
-  (gamepad/SDL evdev is unaffected).
+- Not done, deliberately: touch/mouse coordinate mapping through the inverse
+  rotation — the RGB10MAX3 has no touchscreen, so it is a mouse-only gap kept
+  for any touch-capable panel (gamepad/SDL evdev is unaffected).
 
 Measured (stream, 60 fps): KMS tightened the frame interval (`drm_timing`
 intervalMax **18-19 ms** vs **19-22.6 ms** under KWin) and removed the >20 ms
@@ -252,7 +262,7 @@ and only draws while it is switched on.
   Lowest latency: frame age p95 22 ms -> 16 ms, but drops ~1.4/s -> ~5.9/s,
   because the mailbox skips the normal 1-ahead buffer while our loop is
   clock-driven, not frame-driven.
-- **Frame-driven presentation (done).** A Borealis frame gate (`Application::setFrameGate`) skips the draw+swap while a stream runs and no new picture is ready, holding the last frame instead of showing a repeat or dropping one. It never skips before the first frame is presented (so the preparing screen draws and the session starts) and still calls `session_->poll()` while holding (so WebRTC never stalls). Measured (clean link): `out fps` 55 -> ~59, `catchUp` drops ~6/s -> ~0.83/s, `reuse` (repeats) ~1082 -> 0, `frameAge` p95 14-15 ms -> ~14 ms (about unchanged). Late frames become brief holds (`intervalMax` up to ~38 ms) rather than drops — the Luna behavior.
+- **Frame-driven presentation (done).** A Borealis frame gate (`Application::setFrameGate`) skips the draw+swap while a stream runs and no new picture is ready, holding the last frame instead of showing a repeat or dropping one. It never skips before the first frame is presented (so the preparing screen draws and the session starts) and still calls `session_->poll()` while holding (so WebRTC never stalls). The hold is bounded (250 ms), so an ended or stalled stream is still detected and auto-exits instead of holding the last frame forever. Measured (clean link): `out fps` 55 -> ~59, `catchUp` drops ~6/s -> ~0.83/s, `reuse` (repeats) ~1082 -> 0, `frameAge` p95 14-15 ms -> ~14 ms (about unchanged). Late frames become brief holds (`intervalMax` up to ~38 ms) rather than drops — the Luna behavior.
 - Residual judder is the frame running ~0.3-0.8 ms over the 16.68 ms vblank;
   the swap/flip wait is SDL/driver-owned.
 
