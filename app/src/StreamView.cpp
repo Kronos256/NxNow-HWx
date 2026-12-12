@@ -60,8 +60,13 @@ void ReturnToHomeActivity()
 
 namespace {
 std::atomic<bool> g_streamViewActive {false};
+std::atomic<bool> g_streamPresented {false};
+StreamView* g_activeStreamView = nullptr;
 }
 bool StreamViewActive() { return g_streamViewActive.load(std::memory_order_relaxed); }
+bool StreamPresentedFirstFrame() { return g_streamPresented.load(std::memory_order_relaxed); }
+void StreamPollActive() { if (g_activeStreamView) g_activeStreamView->PollSession(); }
+void StreamView::PollSession() { if (session_) session_->poll(); }
 
 StreamView::StreamView(
     const std::string& signaling_url,
@@ -82,6 +87,8 @@ StreamView::StreamView(
     pending_keyboard_ = pending_keyboard ? std::move(pending_keyboard) :
         std::make_shared<nxnow::input::DeferredKeyboardInput>();
     g_streamViewActive.store(true, std::memory_order_relaxed);
+    g_streamPresented.store(false, std::memory_order_relaxed);
+    g_activeStreamView = this;
     mouse_speed_percent_ = stream_settings.mouse_speed_percent;
     keyboard_layout_ = stream_settings.keyboard_layout == "auto" ? nxnow::input::SystemKeyboardLayout() :
         nxnow::input::KeyboardLayoutForCloudCode(stream_settings.keyboard_layout);
@@ -158,6 +165,8 @@ StreamView::StreamView(
 
 StreamView::~StreamView() {
     g_streamViewActive.store(false, std::memory_order_relaxed);
+    if (g_activeStreamView == this)
+        g_activeStreamView = nullptr;
 #ifdef NXNOW_MOBILE
     StopTouchControls();
     nxnow::mobile::SetStreamWifiLock(false);
@@ -590,6 +599,8 @@ void StreamView::draw(NVGcontext* vg, float x, float y, float width, float heigh
     });
     if (session_)
         UpdatePerformanceCounter();
+    if (got_frame)
+        g_streamPresented.store(true, std::memory_order_relaxed);
     
     const auto preparing_visibility = !got_frame && stream_end_reason_ == nxnow::StreamEndReason::None
         ? brls::Visibility::VISIBLE : brls::Visibility::GONE;

@@ -226,8 +226,16 @@ int main(int argc, char* argv[])
         // frame is ready, skip drawing/presenting so we present once per
         // arriving frame (like the Luna client) instead of on a fixed tick.
         brls::Application::setFrameGate([] {
-            return StreamViewActive() &&
-                   AVFrameHolder::instance().getFrameQueueSize() == 0;
+            // Do not skip until the stream has presented its first frame, so
+            // the "preparing" screen draws and the session can get going.
+            if (!StreamViewActive() || !StreamPresentedFirstFrame())
+                return false;
+            if (AVFrameHolder::instance().getFrameQueueSize() > 0)
+                return false;
+            // No new frame: keep WebRTC alive, then hold (skip draw + swap) so
+            // the panel keeps the last picture instead of showing a repeat.
+            StreamPollActive();
+            return true;
         });
         // L1 + Select + Start quits locally. Under NxNow-KMS the kiosk (and its
         // exit hotkey) is stopped, so the app must handle its own quit; this

@@ -58,6 +58,10 @@ public:
         std::shared_ptr<nxnow::input::DeferredKeyboardInput> pending_keyboard = {});
     ~StreamView() override;
 
+    // Called from the frame gate's skip path so the WebRTC session keeps
+    // progressing while the last picture is held.
+    void PollSession();
+
     void draw(NVGcontext* vg, float x, float y, float width, float height, brls::Style style, brls::FrameContext* ctx) override;
     void onFocusGained() override;
     void onFocusLost() override;
@@ -373,3 +377,5 @@ private:
 // True while a StreamView exists (a game is streaming); used by the app's
 // frame-driven presentation gate.
 bool StreamViewActive();
+void StreamPollActive();
+bool StreamPresentedFirstFrame();
