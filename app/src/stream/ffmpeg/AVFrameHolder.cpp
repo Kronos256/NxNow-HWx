@@ -233,15 +233,30 @@ AVFrame* AVFrameQueue::pop(bool& reused, uint64_t& generation, int64_t target_pt
         // the backlog is held, so a picture that would have been dropped is
         // shown one display tick later. The queue capacity still bounds how
         // far the hold can grow.
-        if (presentationStarted && queue.size() > 1) {
+        const int pacing_level = nxnow::video::FramePacingLevel();
+        if (pacing_level >= 3) {
+            // Newest (mailbox): discard every queued picture older than the
+            // newest, so the freshest frame is shown with the least queueing
+            // delay. Mirrors the Luna port's single-latest-picture model; drops
+            // are limited to what the present rate cannot show.
+            backlogTicks = 0;
+            while (queue.size() > 1) {
+                AVFrame* dropped = queue.front();
+                queue.pop_front();
+                generations.pop_front();
+                pushTimes.pop_front();
+                av_frame_free(&dropped);
+                framesDroppedStat++;
+                catchUpDroppedStat++;
+            }
+        } else if (presentationStarted && queue.size() > 1) {
             // Settings > Frame pacing: Off trims a 2-deep backlog quickly
             // (lowest latency); Balanced/Smooth hold it ~250/500 ms so a
             // transient burst drains instead of dropping a picture. A 3-deep
             // backlog is always trimmed promptly. Capacity bounds the worst
             // case.
-            const int level = nxnow::video::FramePacingLevel();
             const size_t limit_ticks =
-                level <= 0 ? 6 : (queue.size() >= 3 ? 3 : (level >= 2 ? 30 : 15));
+                pacing_level <= 0 ? 6 : (queue.size() >= 3 ? 3 : (pacing_level >= 2 ? 30 : 15));
             backlogTicks++;
             if (backlogTicks >= limit_ticks) {
                 AVFrame* dropped = queue.front();

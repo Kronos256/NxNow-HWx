@@ -210,8 +210,8 @@ bool SettingsTab::CycleVideoBackend(brls::View* view)
 bool SettingsTab::CycleFramePacing(brls::View* view)
 {
     (void)view;
-    // Off -> Balanced -> Smooth -> Off.
-    draft_settings_.frame_pacing = (draft_settings_.frame_pacing + 1) % 3;
+    // Off -> Balanced -> Smooth -> Newest -> Off.
+    draft_settings_.frame_pacing = (draft_settings_.frame_pacing + 1) % 4;
     MarkDirty();
     return true;
 }
