@@ -194,9 +194,28 @@ Two routes were checked on the device:
 SDL3's `kmsdrm` video backend does the GBM/EGL/DRM plumbing (verified on the
 device: `video driver: kmsdrm`, `renderer: opengles2`, window 720x1280 through
 the same libmali GLES stack KWin uses), so no custom DRM/atomic code is needed.
-Integration still needs: render Borealis to a 1280x720 FBO, rotate-blit into
-the 720x1280 backbuffer before the swap, map input coordinates through the
-inverse rotation, and a launcher that stops/restores the kiosk.
+
+Implemented as **NxNow-KMS**:
+
+- `extern/borealis/.../sdl_video.cpp` gains an `NXNOW_KMS_ROTATE=1` path: render
+  into a 1280x720 FBO, then blit it 90° CCW into the 720x1280 backbuffer; GL
+  state is saved/restored around the blit so NanoVG's cache stays valid.
+- `scripts/linux/NxNow-KMS.sh` starts a detached transient unit
+  (`NxNow-KMS.worker.sh`) that stops `essway`/`kwin`, runs the app with
+  `SDL_VIDEODRIVER=kmsdrm`, and always restarts them on exit.
+- `L1+Select+Start` quits in-app (the kiosk's exit hotkey is gone under KMS);
+  this also works in Wayland mode.
+- Not done yet: touch/mouse coordinate mapping through the inverse rotation
+  (gamepad/SDL evdev is unaffected).
+
+Measured (stream, 60 fps): KMS tightened the frame interval (`drm_timing`
+intervalMax **18-19 ms** vs **19-22.6 ms** under KWin) and took `slow20` to
+**0** — the compositor's occasional extra vblank is gone. The ready-queue
+`catchUp` trim is unchanged (**~1.5 drops/s**), so the remaining skip judder is
+app pacing, not the compositor. `present_swap` is a vblank-wait counter, not a
+latency metric. A real flip timestamp would need the DRM flip taken away from
+SDL (custom GBM/atomic), so it was not added; pacing is judged by `catchUp`
+and `in/out fps`.
 
 ## Progress log
 
