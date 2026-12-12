@@ -171,6 +171,33 @@ Not done yet: streaming (needs an account) and the hardware H.264 decoder. See
   buffers, so a per-buffer image cache both misses and risks sampling a freed
   buffer.
 
+## Direct scanout (KMSDRM)
+
+The remaining judder is the compositor's extra vblank, so the planned bypass is
+a direct scanout mode (`NxNow (Direct)`, a separate port entry that stops
+`kwin.service`/`essway.service`, takes DRM master, and restores them on exit).
+
+Two routes were checked on the device:
+
+- **Plane rotation (rejected).** The DSI panel is portrait 720x1280 rotated 90°
+  (`panel orientation = Left Side Up`). Only plane 47 advertises `rotate-90/270`,
+  but its `IN_FORMATS` lists **AFBC modifiers only** (0 LINEAR entries); the
+  linear primary planes (35/41) cannot rotate. A linear dumb-buffer commit on
+  plane 47 returns `EINVAL`, so rotating on the plane would require AFBC
+  scanout buffers (libmali/GBM), which is why ROCKNIX leaves
+  `DEVICE_PLANE_ROTATION` unset for RK3566.
+- **Pre-rotate + primary plane (chosen).** Render the landscape scene at
+  1280x720, rotate it **90° counter-clockwise** into a 720x1280 linear buffer
+  (validated on the device 2026-12-12: the CCW variant is upright), and scan it
+  out on the primary plane (linear RGB, accepted).
+
+SDL3's `kmsdrm` video backend does the GBM/EGL/DRM plumbing (verified on the
+device: `video driver: kmsdrm`, `renderer: opengles2`, window 720x1280 through
+the same libmali GLES stack KWin uses), so no custom DRM/atomic code is needed.
+Integration still needs: render Borealis to a 1280x720 FBO, rotate-blit into
+the 720x1280 backbuffer before the swap, map input coordinates through the
+inverse rotation, and a launcher that stops/restores the kiosk.
+
 ## Progress log
 
 - [x] Clone `Kronos256/NxNow-HWx`, add `upstream`, create branch `rk3566-hwdec`.
