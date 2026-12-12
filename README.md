@@ -30,6 +30,14 @@ Tested on a **Powkiddy RGB10MAX3** running **ROCKNIX** (RK3566, Mali-G52, Hantro
 - **KMS vs KWin (Wayland)**: KMS tightened the frame interval (`drm_timing intervalMax` **18–19 ms** vs **19–22.6 ms**) and removed the >20 ms "slow" frames the compositor introduced.
 - **Frame-driven presentation** (clean link): `out fps` 55 → **~59**, ready-queue **drops ~6/s → ~0.8/s**, repeats (`reuse`) **~1082 → 0**, frame age p95 **~14 ms**. Late frames become brief holds (`intervalMax` up to ~38 ms) rather than drops — the Luna client's behavior.
 
+| Frame-driven presentation (720p60, clean link) | Before (r5) | After (r6) |
+| --- | --- | --- |
+| Output fps (`out fps`) | ~55 | **~59** |
+| Dropped pictures (`catchUp`) | ~6 /s | **~0.83 /s** |
+| Repeated frames (`reuse`) | ~1082 | **0** |
+| Frame age p95 (`frameAge`) | — | **~14 ms** |
+| Late frames | dropped | held one vblank (`intervalMax` up to ~38 ms) |
+
 ## Diagnostics
 
 Adds `drm_timing`, `present_swap`, `ui_frame`, `slow_present` / `slow_frame` and per-period `frameAge` / `queueDepthAvg`, all gated by **Settings › Diagnostics** (off by default). The stats overlay shows FPS / bitrate / ping / queue depth.
