@@ -141,8 +141,8 @@ WebRtcSession::WebRtcSession(
     nxnow::video::SetZeroCopyEnabled(settings_.zero_copy && !force_software);
 #endif
     // The ready-picture queue either trims a backlog (low latency) or holds it
-    // (smooth pacing). Applied here so the decoder's queue is sized correctly.
-    nxnow::video::SetSmoothPacingEnabled(settings_.smooth_pacing);
+    // longer (smoother). Applied here so the decoder's queue is sized correctly.
+    nxnow::video::SetFramePacingLevel(settings_.frame_pacing);
 #if defined(PLATFORM_IOS)
     // AV1, then H.265, then H.264, as far as the video chip goes. Only H.264
     // has a software decoder: the last resort.

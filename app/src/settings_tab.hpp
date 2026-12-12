@@ -50,6 +50,7 @@ class SettingsTab : public brls::Box
     bool CycleFrameRate(brls::View* view);
     bool CycleBitrate(brls::View* view);
     bool CycleVideoBackend(brls::View* view);
+    bool CycleFramePacing(brls::View* view);
     bool CycleImageQuality(brls::View* view);
     bool ToggleStatsOverlay(brls::View* view);
 #if defined(NXNOW_LINUX)

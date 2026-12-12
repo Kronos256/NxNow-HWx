@@ -4,33 +4,29 @@
 
 namespace nxnow::video
 {
-// The ready-picture queue has two ways to live with a display that is not
-// exactly locked to the stream's frame rate:
+// Frame pacing trades latency for smoothness in the ready-picture queue. A
+// 2-deep backlog is usually a transient decode/network burst that the next
+// display gap drains; the longer it is held, the fewer pictures are dropped,
+// at the cost of showing them later.
 //
-//  - Low latency (default): trim a backlog by dropping ONE picture once it has
-//    lasted long enough. The queue stays shallow, but on a 60 Hz panel the
-//    dropped picture shows as a skipped frame every second or so, which reads
-//    as stutter. This is Moonlight's "prefer lowest latency" option.
+//   0 = Off      (default): trim a 2-deep backlog quickly (lowest latency).
+//   1 = Balanced: hold a 2-deep backlog ~250 ms before trimming.
+//   2 = Smooth:   hold a 2-deep backlog ~500 ms before trimming.
 //
-//  - Smooth pacing: never drop a decoded picture to catch up. Extra pictures
-//    are held (the queue capacity still bounds the worst case), so every
-//    picture is shown once. Costs roughly one frame of latency. This is
-//    Moonlight's "prefer smoothest video" option.
-//
-// The setting is applied at session start (see webrtc/session.cpp).
-inline std::atomic<bool>& SmoothPacingState()
+// A 3-deep backlog is always trimmed promptly (real latency).
+inline std::atomic<int>& FramePacingState()
 {
-    static std::atomic<bool> enabled {false};
-    return enabled;
+    static std::atomic<int> level {0};
+    return level;
 }
 
-inline bool SmoothPacingEnabled()
+inline int FramePacingLevel()
 {
-    return SmoothPacingState().load(std::memory_order_relaxed);
+    return FramePacingState().load(std::memory_order_relaxed);
 }
 
-inline void SetSmoothPacingEnabled(bool enabled)
+inline void SetFramePacingLevel(int level)
 {
-    SmoothPacingState().store(enabled, std::memory_order_relaxed);
+    FramePacingState().store(level, std::memory_order_relaxed);
 }
 } // namespace nxnow::video

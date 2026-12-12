@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Singleton.hpp"
-#include "../frame_pacing_policy.hpp"
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
@@ -118,11 +117,6 @@ class AVFrameHolder : public Singleton<AVFrameHolder> {
         // two ready pictures; steady state waits briefly rather than carrying
         // a permanent extra frame of latency.
         m_frame_queue.limit = std::max<size_t>(2, queue_limit);
-        // Smooth pacing holds the backlog instead of trimming it, so give it
-        // one more slot to absorb an ordinary jitter burst before an overflow
-        // drop is needed.
-        if (nxnow::video::SmoothPacingEnabled())
-            m_frame_queue.limit = std::max<size_t>(m_frame_queue.limit, 4);
         m_frame_queue.startupDepth =
             std::clamp<size_t>(startup_depth, 1, m_frame_queue.limit);
         m_frame_queue.emptyWaitBudget =

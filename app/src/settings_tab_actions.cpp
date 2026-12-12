@@ -207,6 +207,15 @@ bool SettingsTab::CycleVideoBackend(brls::View* view)
     return true;
 }
 
+bool SettingsTab::CycleFramePacing(brls::View* view)
+{
+    (void)view;
+    // Off -> Balanced -> Smooth -> Off.
+    draft_settings_.frame_pacing = (draft_settings_.frame_pacing + 1) % 3;
+    MarkDirty();
+    return true;
+}
+
 #if defined(NXNOW_LINUX)
 bool SettingsTab::ToggleHardwareDecoding(brls::View* view)
 {
