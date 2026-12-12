@@ -47,6 +47,11 @@ public:
     [[nodiscard]] size_t getSourceClockPresentStat() const;
     [[nodiscard]] size_t getClockBypassPresentStat() const;
     [[nodiscard]] size_t getCatchUpDropStat() const;
+    // Ready-frame age (decode-ready -> presented) and average queue depth, for
+    // judging whether a frame-pacing setting costs latency.
+    [[nodiscard]] int64_t getFrameAgeP95Us() const;
+    [[nodiscard]] int64_t getFrameAgeMaxUs() const;
+    [[nodiscard]] int64_t getAverageQueueDepthMilli() const;
 
     void cleanup();
 
@@ -91,6 +96,14 @@ private:
     size_t clockBypassPresentStat = 0;
     size_t backlogTicks = 0;
     size_t catchUpDroppedStat = 0;
+    // Per-picture decode-ready time (parallel to queue/generations) and the
+    // age/depth stats derived from it.
+    std::deque<std::chrono::steady_clock::time_point> pushTimes;
+    uint64_t frameAgeSumUs = 0;
+    int64_t frameAgeMaxStatUs = 0;
+    std::deque<int64_t> recentFrameAgeUs;
+    uint64_t queueDepthSum = 0;
+    uint64_t queueDepthSamples = 0;
 };
 
 class AVFrameHolder : public Singleton<AVFrameHolder> {
@@ -152,6 +165,12 @@ class AVFrameHolder : public Singleton<AVFrameHolder> {
     [[nodiscard]] size_t getSourceClockPresentStat() const { return m_frame_queue.getSourceClockPresentStat(); }
     [[nodiscard]] size_t getClockBypassPresentStat() const { return m_frame_queue.getClockBypassPresentStat(); }
     [[nodiscard]] size_t getCatchUpDropStat() const { return m_frame_queue.getCatchUpDropStat(); }
+    [[nodiscard]] int64_t getFrameAgeP95Us() const { return m_frame_queue.getFrameAgeP95Us(); }
+    [[nodiscard]] int64_t getFrameAgeMaxUs() const { return m_frame_queue.getFrameAgeMaxUs(); }
+    [[nodiscard]] int64_t getAverageQueueDepthMilli() const
+    {
+        return m_frame_queue.getAverageQueueDepthMilli();
+    }
     [[nodiscard]] size_t getFrameQueueSize() const { return m_frame_queue.size(); }
 
   private:

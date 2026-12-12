@@ -279,7 +279,11 @@ void WebRtcSession::log_stream_summary(const char* reason) {
                     std::to_string(frame_holder.getOverflowDropStat()) + "/" +
                     std::to_string(frame_holder.getTimingHoldStat()) + "/" +
                     std::to_string(frame_holder.getFakeFrameStat()) + "/" +
-                    std::to_string(frame_holder.getCatchUpDropStat()));
+                    std::to_string(frame_holder.getCatchUpDropStat()) +
+                    " frameAgeP95/maxUs=" + std::to_string(frame_holder.getFrameAgeP95Us()) +
+                    "/" + std::to_string(frame_holder.getFrameAgeMaxUs()) +
+                    " queueDepthAvgMilli=" +
+                    std::to_string(frame_holder.getAverageQueueDepthMilli()));
 }
 
 

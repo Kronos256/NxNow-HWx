@@ -540,7 +540,7 @@ void GLVideoRenderer::drawDrmLatest(int width, int height, AVFrame* frame, uint6
     static uint64_t window_frames = 0;
     static int64_t interval_sum_us = 0, interval_max_us = 0, attach_max_us = 0, render_max_us = 0;
     static int64_t outside_sum_us = 0, outside_max_us = 0;
-    static uint64_t slow20 = 0, slow33 = 0;
+    static uint64_t slow17 = 0, slow20 = 0, slow33 = 0;
     int64_t interval_us = 0, outside_us = 0;
     const auto present_at = std::chrono::steady_clock::now();
     if (last_present.time_since_epoch().count() != 0) {
@@ -548,6 +548,7 @@ void GLVideoRenderer::drawDrmLatest(int width, int height, AVFrame* frame, uint6
             std::chrono::duration_cast<std::chrono::microseconds>(present_at - last_present).count();
         interval_sum_us += interval_us;
         interval_max_us = std::max(interval_max_us, interval_us);
+        if (interval_us > 17500) slow17++;
         if (interval_us > 20000) slow20++;
         if (interval_us > 33000) slow33++;
     }
@@ -662,17 +663,17 @@ void GLVideoRenderer::drawDrmLatest(int width, int height, AVFrame* frame, uint6
         timeCount -= time_interval;
     }
 
-    if (interval_us > 20000)
+    if (interval_us > 17500)
         brls::Logger::info(
             "slow_present interval_us={} attach_us={} render_us={} outside_us={} generation={}",
             interval_us, attach_us, render_us, outside_us, generation);
     window_frames++;
     if (window_frames >= 300) {
         brls::Logger::info(
-            "drm_timing n={} intervalAvg={} intervalMax={} attachMax={} renderMax={} outsideAvg={} outsideMax={} slow20={} slow33={}",
+            "drm_timing n={} intervalAvg={} intervalMax={} attachMax={} renderMax={} outsideAvg={} outsideMax={} slow17={} slow20={} slow33={}",
             window_frames, interval_sum_us / static_cast<int64_t>(window_frames), interval_max_us,
             attach_max_us, render_max_us, outside_sum_us / static_cast<int64_t>(window_frames),
-            outside_max_us, slow20, slow33);
+            outside_max_us, slow17, slow20, slow33);
         window_frames = 0;
         interval_sum_us = 0;
         interval_max_us = 0;
@@ -680,6 +681,7 @@ void GLVideoRenderer::drawDrmLatest(int width, int height, AVFrame* frame, uint6
         render_max_us = 0;
         outside_sum_us = 0;
         outside_max_us = 0;
+        slow17 = 0;
         slow20 = 0;
         slow33 = 0;
     }

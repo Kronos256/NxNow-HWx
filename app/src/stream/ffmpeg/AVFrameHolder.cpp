@@ -12,6 +12,7 @@
 #include "borealis.hpp"
 
 #include <cstdlib>
+#include <vector>
 
 AVFrameQueue::AVFrameQueue() {}
 
@@ -83,12 +84,14 @@ void AVFrameQueue::push(const AVFrame* item) {
         }
         queue.push_back(copy);
         generations.push_back(++nextGeneration);
+        pushTimes.push_back(std::chrono::steady_clock::now());
         framesCopiedStat++;
 
         if (queue.size() > limit) {
             AVFrame* dropped = queue.front();
             queue.pop_front();
             generations.pop_front();
+            pushTimes.pop_front();
             av_frame_free(&dropped);
             framesDroppedStat++;
             overflowDroppedStat++;
@@ -206,6 +209,7 @@ AVFrame* AVFrameQueue::pop(bool& reused, uint64_t& generation, int64_t target_pt
             AVFrame* dropped = queue.front();
             queue.pop_front();
             generations.pop_front();
+            pushTimes.pop_front();
             av_frame_free(&dropped);
             framesDroppedStat++;
             timingDroppedStat++;
@@ -243,6 +247,7 @@ AVFrame* AVFrameQueue::pop(bool& reused, uint64_t& generation, int64_t target_pt
                 AVFrame* dropped = queue.front();
                 queue.pop_front();
                 generations.pop_front();
+                pushTimes.pop_front();
                 av_frame_free(&dropped);
                 framesDroppedStat++;
                 catchUpDroppedStat++;
@@ -253,6 +258,8 @@ AVFrame* AVFrameQueue::pop(bool& reused, uint64_t& generation, int64_t target_pt
         }
     }
 
+    queueDepthSum += queue.size();
+    queueDepthSamples++;
     if (!queue.empty()) {
         if (bufferFrame)
             av_frame_free(&bufferFrame);
@@ -261,6 +268,15 @@ AVFrame* AVFrameQueue::pop(bool& reused, uint64_t& generation, int64_t target_pt
         queue.pop_front();
         bufferGeneration = generations.front();
         generations.pop_front();
+        const auto pushed_at = pushTimes.front();
+        pushTimes.pop_front();
+        const int64_t age_us = std::chrono::duration_cast<std::chrono::microseconds>(
+            std::chrono::steady_clock::now() - pushed_at).count();
+        frameAgeSumUs += static_cast<uint64_t>(age_us);
+        frameAgeMaxStatUs = std::max(frameAgeMaxStatUs, age_us);
+        recentFrameAgeUs.push_back(age_us);
+        if (recentFrameAgeUs.size() > 300)
+            recentFrameAgeUs.pop_front();
         bufferFrame = item;
         presentationStarted = true;
         if (external_clock_present)
@@ -402,6 +418,29 @@ size_t AVFrameQueue::getCatchUpDropStat() const {
     return catchUpDroppedStat;
 }
 
+int64_t AVFrameQueue::getFrameAgeP95Us() const {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    if (recentFrameAgeUs.empty())
+        return 0;
+    std::vector<int64_t> ages(recentFrameAgeUs.begin(), recentFrameAgeUs.end());
+    std::sort(ages.begin(), ages.end());
+    const size_t idx = (ages.size() * 95) / 100;
+    return ages[std::min(idx, ages.size() - 1)];
+}
+
+int64_t AVFrameQueue::getFrameAgeMaxUs() const {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return frameAgeMaxStatUs;
+}
+
+int64_t AVFrameQueue::getAverageQueueDepthMilli() const {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    if (queueDepthSamples == 0)
+        return 0;
+    // Depth in thousandths of a frame (x1000), so 1500 == 1.5 frames average.
+    return static_cast<int64_t>(queueDepthSum * 1000 / queueDepthSamples);
+}
+
 void AVFrameQueue::cleanup() {
     std::lock_guard<std::mutex> lock(m_mutex);
     while (!queue.empty()) {
@@ -411,6 +450,13 @@ void AVFrameQueue::cleanup() {
     }
     while (!generations.empty())
         generations.pop_front();
+    while (!pushTimes.empty())
+        pushTimes.pop_front();
+    frameAgeSumUs = 0;
+    frameAgeMaxStatUs = 0;
+    recentFrameAgeUs.clear();
+    queueDepthSum = 0;
+    queueDepthSamples = 0;
 
     if (bufferFrame)
         av_frame_free(&bufferFrame);
