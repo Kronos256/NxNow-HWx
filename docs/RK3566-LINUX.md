@@ -209,13 +209,13 @@ Implemented as **NxNow-KMS**:
   (gamepad/SDL evdev is unaffected).
 
 Measured (stream, 60 fps): KMS tightened the frame interval (`drm_timing`
-intervalMax **18-19 ms** vs **19-22.6 ms** under KWin) and took `slow20` to
-**0** — the compositor's occasional extra vblank is gone. The ready-queue
-`catchUp` trim is unchanged (**~1.5 drops/s**), so the remaining skip judder is
-app pacing, not the compositor. `present_swap` is a vblank-wait counter, not a
-latency metric. A real flip timestamp would need the DRM flip taken away from
-SDL (custom GBM/atomic), so it was not added; pacing is judged by `catchUp`
-and `in/out fps`.
+intervalMax **18-19 ms** vs **19-22.6 ms** under KWin) and removed the >20 ms
+"slow" frames the compositor introduced. The remaining skip judder is app-side
+(the ready queue dropping to keep up); it was removed by **frame-driven
+presentation** (see below) — drops fell from ~6/s to **~0.83/s** with `out fps`
+**~59**. `present_swap` is a vblank-wait counter, not a latency metric. A real
+flip timestamp would need the DRM flip taken away from SDL (custom GBM/atomic),
+so it was not added; pacing is judged by `catchUp` and `in/out fps`.
 
 ### Normal play and diagnostics
 
@@ -279,6 +279,15 @@ and only draws while it is switched on.
       720x1280 backbuffer. Verified on the device: library menu upright, kiosk
       restored after exit. Remaining: touch/mouse coordinate mapping and an
       audio check under KMS; gamepad works through SDL's evdev layer.
+- [x] **Frame pacing** expanded to a 5-way setting (Off / Balanced / Smooth /
+      **Lowest latency** / **Lazy mailbox**), default **Lowest latency**.
+- [x] **Frame-driven presentation**: the Borealis loop skips draw+swap while a
+      stream runs and no picture is ready (holding the last frame) but keeps
+      polling the WebRTC session, so late frames become holds, not drops.
+      Measured: `out fps` ~59, drops ~0.83/s, repeats 0, frame age p95 ~14 ms.
+- [x] Normal play is quiet: the per-frame diagnostics and stream trace follow
+      **Settings › Diagnostics** (off by default), and the NxNow-KMS worker was
+      moved inside the app folder so EmulationStation does not list it.
 - [ ] The per-buffer EGL image cache was tried and reverted: the Hantro
       rotates its buffers, so it missed almost every frame.
 - [ ] Remaining judder: with the queue trimmed to ~1 picture and the app-side
