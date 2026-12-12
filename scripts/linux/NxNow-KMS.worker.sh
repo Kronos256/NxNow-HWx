@@ -32,6 +32,33 @@ export SDL_AUDIODRIVER=pulseaudio
 mkdir -p "$NXNOW_DATA_DIR"
 chmod +x "$DIR/NxNow" 2>/dev/null
 
+# Let the system give SDL its controller mapping (PortMaster / EmulationStation):
+# SDL's built-in layout has A/B and X/Y the other way round, so without this the
+# face buttons come out swapped. Build it in a subshell: sourcing control.txt also
+# rewrites LD_LIBRARY_PATH and SDL_VIDEODRIVER, and a leaked
+# SDL_VIDEODRIVER=wayland blacks out the KMS launch. Only the two SDL controller
+# variables are brought back. The KMS unit starts without the kiosk's environment,
+# so the mapping has to be built here. Kept in step with NxNow-HWx.sh.
+if [ -z "$SDL_GAMECONTROLLERCONFIG" ]; then
+  for folder in /storage/roms/ports/PortMaster /storage/games-internal/roms/ports/PortMaster \
+      /roms/ports/PortMaster /userdata/roms/ports/PortMaster \
+      /opt/system/Tools/PortMaster /opt/tools/PortMaster \
+      "${XDG_DATA_HOME:-$HOME/.local/share}/PortMaster"; do
+    [ -f "$folder/control.txt" ] || continue
+    envfile=/tmp/nxnow-controller.env
+    (
+      controlfolder="$folder"
+      . "$folder/control.txt" > /dev/null 2>&1
+      get_controls > /dev/null 2>&1
+      [ -n "$sdl_controllerconfig" ] && printf 'export SDL_GAMECONTROLLERCONFIG=%q\n' "$sdl_controllerconfig"
+      [ -n "$SDL_GAMECONTROLLERCONFIG_FILE" ] && printf 'export SDL_GAMECONTROLLERCONFIG_FILE=%q\n' "$SDL_GAMECONTROLLERCONFIG_FILE"
+    ) > "$envfile" 2>/dev/null
+    [ -s "$envfile" ] && . "$envfile"
+    rm -f "$envfile"
+    break
+  done
+fi
+
 # NXNOW_KMS_TIMEOUT is only used by the on-device smoke test.
 if [ -n "$NXNOW_KMS_TIMEOUT" ]; then
     timeout "$NXNOW_KMS_TIMEOUT" "$DIR/NxNow" >> "$DIR/nxnow.log" 2>&1
