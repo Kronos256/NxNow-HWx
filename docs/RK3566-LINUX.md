@@ -292,7 +292,11 @@ and only draws while it is switched on.
 - [x] **Pre-rotate render** (replaces the FBO + blit): the interface rotates in
       NanoVG's root transform and the video rotates in its vertex shaders, so
       there is no extra full-screen pass — the ~0.55 ms/frame blit is gone and
-      the frame has more headroom before the vblank.
+      the frame has more headroom before the vblank. Verified on the device
+      (direct mode, 720p60): upright, zero-copy, ~59.4 fps
+      (`intervalAvg` 16.83-16.96 ms) and `slow33=0` in steady play. The only
+      rough stretch in the test coincided with a burst of RTP sequence gaps in
+      the incoming stream (source-side packet loss), not the render path.
 - [x] **Frame pacing** expanded to a 5-way setting (Off / Balanced / Smooth /
       **Lowest latency** / **Lazy mailbox**), default **Lowest latency**.
 - [x] **Frame-driven presentation**: the Borealis loop skips draw+swap while a
