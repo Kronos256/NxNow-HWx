@@ -266,6 +266,18 @@ and only draws while it is switched on.
 - Residual judder is the frame running ~0.3-0.8 ms over the 16.68 ms vblank;
   the swap/flip wait is SDL/driver-owned.
 
+## Face buttons
+
+The RK3566 handhelds' face buttons need the **Xbox** mapping (A/B and X/Y swapped) on this port,
+so the printed labels match the game. The **Button mapping** setting (`Settings > Controller`)
+drives **both** the interface (Borealis's own A/B dispatch) and the input sent to the game, and
+defaults to Xbox here (`Switch` elsewhere).
+
+The launchers (`NxNow-HWx.sh`, `NxNow-KMS.worker.sh`) give SDL the system controller mapping
+(PortMaster / EmulationStation) so the controller is labelled correctly; the mapping is built in a
+subshell, because sourcing `control.txt` also rewrites `LD_LIBRARY_PATH` and `SDL_VIDEODRIVER` (a
+leaked `SDL_VIDEODRIVER=wayland` would black-screen the KMS launch).
+
 ## Progress log
 
 - [x] Clone `Kronos256/NxNow-HWx`, add `upstream`, create branch `rk3566-hwdec`.
