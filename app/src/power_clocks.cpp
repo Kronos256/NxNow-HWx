@@ -5,11 +5,13 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
+#include <fcntl.h>
 #include <filesystem>
 #include <fstream>
 #include <functional>
 #include <glob.h>
 #include <iterator>
+#include <unistd.h>
 
 namespace nxnow
 {
@@ -31,10 +33,15 @@ std::string ReadText(const std::string& path)
 
 bool WriteText(const std::string& path, const std::string& text)
 {
-    std::ofstream file(path);
-    if (!file) return false;
-    file << text;
-    return file.good();
+    // sysfs attributes want a plain write that ends in a newline, like `echo`.
+    // std::ofstream (no trailing newline) is silently ignored by the cpufreq
+    // store: the write "succeeds" but the frequency does not change.
+    const int fd = ::open(path.c_str(), O_WRONLY | O_CLOEXEC);
+    if (fd < 0) return false;
+    const std::string line = text + "\n";
+    const ssize_t written = ::write(fd, line.data(), line.size());
+    ::close(fd);
+    return written == static_cast<ssize_t>(line.size());
 }
 
 std::vector<std::string> Glob(const char* pattern)
