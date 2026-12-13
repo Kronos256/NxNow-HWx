@@ -170,6 +170,8 @@ StreamSettings Sanitize(StreamSettings settings)
         settings.touch_layout.clear();
     if (settings.controller_layout != "Xbox" && settings.controller_layout != "Switch")
         settings.controller_layout = kDefaultControllerLayout;
+    settings.cpu_max_mhz = std::max(0, settings.cpu_max_mhz);
+    settings.gpu_max_mhz = std::max(0, settings.gpu_max_mhz);
 
     if (settings.stream_mode == "Pushed")
         settings.stream_mode = "Reinforced";
@@ -332,6 +334,8 @@ StreamSettings LoadStreamSettings()
         settings.audio_buffer_ms = 60;
     settings.video_backend = JsonField(root.get(), "video_backend", settings.video_backend);
     settings.zero_copy = JsonBool(root.get(), "zero_copy", settings.zero_copy);
+    settings.cpu_max_mhz = JsonInt(root.get(), "cpu_max_mhz", settings.cpu_max_mhz);
+    settings.gpu_max_mhz = JsonInt(root.get(), "gpu_max_mhz", settings.gpu_max_mhz);
     settings.frame_pacing =
         std::clamp(JsonInt(root.get(), "frame_pacing", settings.frame_pacing), 0, 4);
     settings.debug_diagnostics = JsonBool(root.get(), "debug_diagnostics", false);
@@ -423,6 +427,8 @@ bool SaveStreamSettings(const StreamSettings& settings)
     json_object_set_new(root.get(), "video_backend", json_string(clean.video_backend.c_str()));
     json_object_set_new(root.get(), "zero_copy", json_boolean(clean.zero_copy));
     json_object_set_new(root.get(), "frame_pacing", json_integer(clean.frame_pacing));
+    json_object_set_new(root.get(), "cpu_max_mhz", json_integer(clean.cpu_max_mhz));
+    json_object_set_new(root.get(), "gpu_max_mhz", json_integer(clean.gpu_max_mhz));
     json_object_set_new(root.get(), "debug_diagnostics", json_boolean(clean.debug_diagnostics));
     json_object_set_new(
         root.get(), "stats_overlay_enabled", json_boolean(clean.stats_overlay_enabled));

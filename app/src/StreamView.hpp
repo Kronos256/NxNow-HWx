@@ -17,6 +17,7 @@
 #include "stream_overlay_policy.hpp"
 #include "stream_overlay_view.hpp"
 #include "stream_settings.hpp"
+#include "power_clocks.hpp"
 #include "queue_view.hpp"
 #include "webrtc_session.hpp"
 
@@ -203,6 +204,8 @@ private:
     };
 
     std::unique_ptr<WebRtcSession> session_;
+    // RK3566: caps the CPU/GPU clock for the game; restored when this view goes.
+    std::unique_ptr<nxnow::PowerClocks> power_clocks_;
     nxnow::GfnClient client_;
     nxnow::AuthSession auth_;
     std::string cloud_session_id_;

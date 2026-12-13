@@ -42,6 +42,17 @@ if [ -z "$SDL_GAMECONTROLLERCONFIG" ]; then
   done
 fi
 
+# The game may have been killed with the CPU/GPU clock capped: put the system's
+# own values back once it has stopped. NxNow restores them itself on a clean exit;
+# this is the hard-kill safety net (kept in step with NxNow-KMS.worker.sh).
+restore_power_clocks() {
+    [ -f /tmp/nxnow-power-clocks.bak ] || return 0
+    while IFS="$(printf '\t')" read -r path value; do
+        [ -n "$path" ] && [ -w "$path" ] && printf '%s' "$value" > "$path"
+    done < /tmp/nxnow-power-clocks.bak
+    rm -f /tmp/nxnow-power-clocks.bak
+}
+
 : "${XDG_RUNTIME_DIR:=/var/run/0-runtime-dir}"
 : "${WAYLAND_DISPLAY:=wayland-1}"
 : "${SDL_VIDEODRIVER:=wayland}"
@@ -49,3 +60,4 @@ fi
 export XDG_RUNTIME_DIR WAYLAND_DISPLAY SDL_VIDEODRIVER SDL_AUDIODRIVER
 
 ./NxNow >> "$DIR/nxnow.log" 2>&1
+restore_power_clocks

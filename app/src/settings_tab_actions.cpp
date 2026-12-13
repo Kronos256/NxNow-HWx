@@ -640,6 +640,32 @@ bool SettingsTab::ChoosePercent(const std::string& title, std::vector<int> value
     return true;
 }
 
+bool SettingsTab::ChooseClockMhz(const std::string& title, std::vector<int> values, int StreamSettings::*option)
+{
+    std::vector<std::string> labels;
+    labels.push_back(Tr("System"));
+    int selected = 0;
+    for (std::size_t i = 0; i < values.size(); ++i)
+    {
+        labels.push_back(std::to_string(values[i]) + " MHz");
+        if (values[i] == draft_settings_.*option)
+            selected = static_cast<int>(i) + 1;
+    }
+    const auto alive = alive_;
+    auto* dropdown = new brls::Dropdown(Tr(title), labels,
+        [this, alive, values = std::move(values), option](int index) {
+            if (!alive->load() || index < 0)
+                return;
+            if (index == 0)
+                draft_settings_.*option = 0;
+            else if (static_cast<std::size_t>(index - 1) < values.size())
+                draft_settings_.*option = values[static_cast<std::size_t>(index - 1)];
+            MarkDirty();
+        }, selected);
+    brls::Application::pushActivity(new brls::Activity(dropdown));
+    return true;
+}
+
 #if defined(NXNOW_MOBILE)
 bool SettingsTab::ToggleOption(bool StreamSettings::*option)
 {

@@ -9,7 +9,19 @@ set +e
 # the EXIT trap; TERM/INT/HUP are trapped explicitly and turned into a normal
 # `exit`, because an EXIT-only trap is not run on those signals under every
 # shell. The launcher also starts this script with bash for the same reason.
+# The game may have been killed with the CPU/GPU clock capped: put the system's
+# own values back before the kiosk returns. NxNow writes /tmp/nxnow-power-clocks.bak
+# before it caps and removes it when it stops, so this is the hard-kill safety net.
+restore_power_clocks() {
+    [ -f /tmp/nxnow-power-clocks.bak ] || return 0
+    while IFS="$(printf '\t')" read -r path value; do
+        [ -n "$path" ] && [ -w "$path" ] && printf '%s' "$value" > "$path"
+    done < /tmp/nxnow-power-clocks.bak
+    rm -f /tmp/nxnow-power-clocks.bak
+}
+
 restore() {
+    restore_power_clocks
     systemctl start kwin.service
     sleep 2
     systemctl start essway.service

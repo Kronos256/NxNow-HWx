@@ -35,6 +35,9 @@ struct StreamSettings
     std::string video_backend = "Auto";
     // RK3566: draw the decoder's dma-buf on the GPU without copying it.
     bool zero_copy = true;
+    // RK3566: cap the CPU and GPU clock while a game runs (MHz; 0 = no cap).
+    int cpu_max_mhz = 0;
+    int gpu_max_mhz = 0;
     // Frame pacing: 0 = Off, 1 = Balanced, 2 = Smooth, 3 = Lowest latency,
     // 4 = Lazy mailbox (drop only stale pictures). Default: Lowest latency.
     int frame_pacing = 3;

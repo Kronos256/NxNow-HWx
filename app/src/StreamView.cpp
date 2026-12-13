@@ -106,6 +106,12 @@ StreamView::StreamView(
     stream_region_ = stream_settings.region;
     is_wow_session_ = nxnow::input::IsWorldOfWarcraft(game_title_);
     controller_layout_ = nxnow::input::ControllerLayoutForGame(game_title_, stream_settings.controller_layout);
+#if defined(NXNOW_LINUX)
+    // Cap the RK3566 CPU/GPU for as long as this game runs (0 = leave alone).
+    // The destructor restores the system's own values when the game ends.
+    power_clocks_ = std::make_unique<nxnow::PowerClocks>(
+        stream_settings.cpu_max_mhz, stream_settings.gpu_max_mhz);
+#endif
     LoadGameKeyboardLook(stream_settings);
 #if defined(NXNOW_MOBILE)
     // View and Menu (Select and Start) held 4 seconds end the session.

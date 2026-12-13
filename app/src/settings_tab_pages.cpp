@@ -4,6 +4,7 @@
 #include "membership_tier_policy.hpp"
 #include "controls_help_view.hpp"
 #include "ui_helpers.hpp"
+#include "power_clocks.hpp"
 #if defined(NXNOW_MOBILE)
 #include "platform/mobile_platform.hpp"
 #endif
@@ -84,6 +85,26 @@ void SettingsTab::BuildStreamPage()
                  : draft_settings_.frame_pacing == 1 ? "Balanced" : "Off";
         },
         [this](brls::View* view) { return CycleFramePacing(view); }));
+    if (const auto cpu_clocks = AvailableCpuMhz(); !cpu_clocks.empty())
+        stream->addView(MakeOptionRow("Maximum CPU frequency",
+            "Caps the CPU clock while a game runs, to save power and heat. The system's own value comes back when the game ends, the app closes, or after a crash. System leaves it alone.",
+            [this] {
+                return draft_settings_.cpu_max_mhz > 0
+                    ? std::to_string(draft_settings_.cpu_max_mhz) + " MHz" : std::string("System");
+            },
+            [this, cpu_clocks](brls::View*) {
+                return ChooseClockMhz("Maximum CPU frequency", cpu_clocks, &StreamSettings::cpu_max_mhz);
+            }));
+    if (const auto gpu_clocks = AvailableGpuMhz(); !gpu_clocks.empty())
+        stream->addView(MakeOptionRow("Maximum GPU frequency",
+            "Caps the GPU clock while a game runs, to save power and heat. The system's own value comes back when the game ends, the app closes, or after a crash. System leaves it alone.",
+            [this] {
+                return draft_settings_.gpu_max_mhz > 0
+                    ? std::to_string(draft_settings_.gpu_max_mhz) + " MHz" : std::string("System");
+            },
+            [this, gpu_clocks](brls::View*) {
+                return ChooseClockMhz("Maximum GPU frequency", gpu_clocks, &StreamSettings::gpu_max_mhz);
+            }));
 #endif
     content_container_->addView(stream);
 }

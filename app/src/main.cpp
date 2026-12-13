@@ -30,6 +30,7 @@
 #include "gfn_client.hpp"
 #include "home_shortcut.hpp"
 #include "localization.hpp"
+#include "power_clocks.hpp"
 #include "stream_diagnostics.hpp"
 #include "stream_settings.hpp"
 #include "ui_theme.hpp"
@@ -161,6 +162,8 @@ int main(int argc, char* argv[])
 #endif
     nxnow::PrepareAppStorage();
     AppendBootLog("boot: entered main()");
+    // A game killed with the clock capped left it that way; put it back.
+    nxnow::RestoreLeftoverPowerClocks();
 
 #ifdef __SWITCH__
     appletSetWirelessPriorityMode(AppletWirelessPriorityMode_OptimizedForWlan);
