@@ -4,16 +4,15 @@
 // declares, for a Linux handheld with buttons and no touchscreen.
 
 #include "mobile_platform.hpp"
+#include "linux_wifi.hpp"
 
 #include <borealis.hpp>
 #include <romfs/romfs.hpp>
 
-#include <algorithm>
 #include <cerrno>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <fstream>
-#include <sstream>
 #include <string>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -37,17 +36,15 @@ bool MakeFolders(const std::string& path)
     return true;
 }
 
-std::string ReadFirstLine(const char* path)
-{
-    std::ifstream file(path);
-    std::string line;
-    std::getline(file, line);
-    return line;
-}
 } // namespace
 
 // NXNOW_HOME when the port's script gives one; otherwise ~/.config/nxnow
 // (/userdata/system/.config/nxnow on Knulli), which updates keep.
+//
+// NxNow's paths start with "sdmc:" (the Switch's), relative to the current
+// folder. Knulli's card is usually exFAT, which refuses ':' in a name: the
+// current folder is then one in memory (/tmp), where "sdmc:" is a link to
+// the "sdmc" folder of the data folder, on the card.
 bool EnterDataDirectory(std::string& error)
 {
     std::string path;
@@ -58,11 +55,38 @@ bool EnterDataDirectory(std::string& error)
         const char* user_home = std::getenv("HOME");
         path = std::string(user_home && *user_home == '/' ? user_home : "/userdata/system") + "/.config/nxnow";
     }
-    if (!MakeFolders(path))
+    const std::string data = path + "/sdmc";
+    // The first Knulli build kept its data in "sdmc:" (on a card that allows it).
+    struct stat old {};
+    if (stat((path + "/sdmc:").c_str(), &old) == 0 && S_ISDIR(old.st_mode) && access(data.c_str(), F_OK) != 0)
+        rename((path + "/sdmc:").c_str(), data.c_str());
+    if (!MakeFolders(data))
     {
-        error = "cannot create the data folder " + path + ": " + std::strerror(errno);
+        error = "cannot create the data folder " + data + ": " + std::strerror(errno);
         return false;
     }
+
+    const std::string run = "/tmp/nxnow";
+    if (MakeFolders(run) && chdir(run.c_str()) == 0)
+    {
+        char target[4096];
+        const ssize_t length = readlink("sdmc:", target, sizeof(target) - 1);
+        const bool linked = length > 0 && std::string(target, static_cast<std::size_t>(length)) == data;
+        if (!linked)
+        {
+            unlink("sdmc:");
+            if (symlink(data.c_str(), "sdmc:") != 0)
+                std::fprintf(stderr, "nxnow: link /tmp/nxnow/sdmc: failed: %s\n", std::strerror(errno));
+        }
+        struct stat info {};
+        if (stat("sdmc:", &info) == 0 && S_ISDIR(info.st_mode) && access("sdmc:", W_OK) == 0)
+        {
+            std::fprintf(stderr, "nxnow: data in %s (through /tmp/nxnow/sdmc:)\n", data.c_str());
+            return true;
+        }
+    }
+
+    // No /tmp: "sdmc:" in the data folder itself, where the card allows ':'.
     if (chdir(path.c_str()) != 0)
     {
         error = "cannot enter the data folder " + path + ": " + std::strerror(errno);
@@ -70,9 +94,10 @@ bool EnterDataDirectory(std::string& error)
     }
     if (mkdir("sdmc:", 0700) != 0 && errno != EEXIST)
     {
-        error = std::string("cannot create the data folder: ") + std::strerror(errno);
+        error = "cannot create " + path + "/sdmc: " + std::strerror(errno);
         return false;
     }
+    std::fprintf(stderr, "nxnow: data in %s/sdmc:\n", path.c_str());
     return true;
 }
 
@@ -126,38 +151,29 @@ void SetAvoidNotch(bool)
     brls::Application::setContentInsets(0, 0, 0, 0);
 }
 
+void SetInterfaceSize(int percent)
+{
+    brls::Application::setInterfaceZoom(static_cast<float>(percent) / 100.0f);
+}
+
 void SetStreamWifiLock(bool) {}
 
-// Wi-Fi from /proc/net/wireless (its link quality, out of 70, in bars),
-// otherwise a cable when an Ethernet port has a carrier.
+// Wi-Fi (whatever its interface's name, "rename_wlan0" on the H700
+// handhelds) with its signal from nl80211, else a cable or USB adapter.
 NetworkConnectionInfo ReadNetworkConnection()
 {
     NetworkConnectionInfo info;
-    std::ifstream wireless("/proc/net/wireless");
-    std::string line;
-    for (int row = 0; std::getline(wireless, line); ++row)
+    const linux_wifi::Link wifi = linux_wifi::ReadLink();
+    if (!wifi.name.empty())
     {
-        if (row < 2)
-            continue;
-        std::istringstream fields(line);
-        std::string name, status;
-        double quality = -1;
-        if (!(fields >> name >> status >> quality))
-            continue;
-        name.erase(std::remove(name.begin(), name.end(), ':'), name.end());
-        if (ReadFirstLine(("/sys/class/net/" + name + "/operstate").c_str()) != "up")
-            continue;
         info.type = NetworkConnectionType::Wifi;
-        info.signal_strength = quality >= 50 ? 3 : quality >= 35 ? 2 : quality >= 20 ? 1 : 0;
+        info.signal_strength = wifi.signal_dbm != 0 ? linux_wifi::Bars(wifi.signal_dbm) : -1;
         return info;
     }
-    for (const char* port : {"eth0", "eth1", "usb0"})
+    if (linux_wifi::EthernetConnected())
     {
-        if (ReadFirstLine((std::string("/sys/class/net/") + port + "/carrier").c_str()) == "1")
-        {
-            info.type = NetworkConnectionType::Ethernet;
-            return info;
-        }
+        info.type = NetworkConnectionType::Ethernet;
+        return info;
     }
     info.connected = false;
     return info;

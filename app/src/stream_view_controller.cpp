@@ -2,6 +2,7 @@
 #include "StreamView.hpp"
 #include "controller_layout.hpp"
 #include "input/dpad_left_stick.hpp"
+#include "input/select_combos.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -25,6 +26,35 @@ void ApplyRadialDeadzone(float& x, float& y)
     const float scale = normalized / magnitude;
     x *= scale;
     y *= scale;
+}
+
+// Select + L1 / R1 and Select + D-pad (input/select_combos.hpp). Returns
+// whether the D-pad stays the D-pad this frame.
+bool ApplySelectCombos(nxnow::input::SelectCombos& combos, brls::ControllerState& state,
+                       bool stick_clicks, bool dpad_buttons, std::int64_t now_ms)
+{
+    nxnow::input::PadButtons in;
+    in.select = state.buttons[brls::BUTTON_BACK];
+    in.start = state.buttons[brls::BUTTON_START];
+    in.lb = state.buttons[brls::BUTTON_LB];
+    in.rb = state.buttons[brls::BUTTON_RB];
+    in.l3 = state.buttons[brls::BUTTON_LSB];
+    in.r3 = state.buttons[brls::BUTTON_RSB];
+    in.up = state.buttons[brls::BUTTON_UP];
+    in.down = state.buttons[brls::BUTTON_DOWN];
+    in.left = state.buttons[brls::BUTTON_LEFT];
+    in.right = state.buttons[brls::BUTTON_RIGHT];
+    in.other = state.buttons[brls::BUTTON_A] || state.buttons[brls::BUTTON_B] ||
+        state.buttons[brls::BUTTON_X] || state.buttons[brls::BUTTON_Y] ||
+        state.buttons[brls::BUTTON_LT] || state.buttons[brls::BUTTON_RT] ||
+        state.buttons[brls::BUTTON_GUIDE] || in.l3 || in.r3;
+    const auto result = combos.Update(in, stick_clicks, dpad_buttons, now_ms);
+    state.buttons[brls::BUTTON_BACK] = result.buttons.select;
+    state.buttons[brls::BUTTON_LB] = result.buttons.lb;
+    state.buttons[brls::BUTTON_RB] = result.buttons.rb;
+    state.buttons[brls::BUTTON_LSB] = result.buttons.l3;
+    state.buttons[brls::BUTTON_RSB] = result.buttons.r3;
+    return result.dpad_buttons;
 }
 
 // The game gets the D-pad as the left stick, and no D-pad.
@@ -129,13 +159,22 @@ void StreamView::PollControllerStates(std::chrono::steady_clock::time_point now)
         controller_connections_initialized_ = true;
     }
 
-    if (dpad_left_stick_)
+    const bool select_combos = select_stick_clicks_ || (select_dpad_ && dpad_left_stick_);
+    const auto now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+        now.time_since_epoch()).count();
+    for (std::size_t controller = 0; controller < states.size(); ++controller)
     {
-        for (std::size_t controller = 0; controller < states.size(); ++controller)
+        if (!connected[controller])
         {
-            if (connected[controller])
-                ApplyDpadAsLeftStick(states[controller]);
+            select_combos_[controller] = {};
+            continue;
         }
+        bool dpad_buttons = false;
+        if (select_combos)
+            dpad_buttons = ApplySelectCombos(select_combos_[controller], states[controller],
+                select_stick_clicks_, select_dpad_ && dpad_left_stick_, now_ms);
+        if (dpad_left_stick_ && !dpad_buttons)
+            ApplyDpadAsLeftStick(states[controller]);
     }
     controller_connected_ = connected;
     controller_states_ = states;

@@ -1,5 +1,6 @@
 #ifdef USE_GL_RENDERER
 
+#include "../../video_picture_fit.hpp"
 #include "../IVideoRenderer.hpp"
 #if defined(__LIBRETRO__)
 #include "glsym.h"
@@ -73,6 +74,7 @@ class GLVideoRenderer : public IVideoRenderer {
     int m_yuvmat_location = -1;
     int m_offset_location = -1;
     int m_uv_data_location = -1;
+    nxnow::video::PictureFit m_picture_fit = nxnow::video::PictureFit::Fit;
     int textureWidth[PLANES_NUM_MAX] = {};
     int textureHeight[PLANES_NUM_MAX] = {};
     float borderColor[PLANES_NUM_MAX] = {0.0f, 0.5f, 0.5f};

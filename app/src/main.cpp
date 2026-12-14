@@ -12,6 +12,7 @@
 #if defined(NXNOW_SDL2)
 // Knulli: a Linux program on the handheld's own SDL2.
 #include <SDL2/SDL.h>
+#include "input/builtin_pad_labels.hpp"
 #include "platform/mobile_platform.hpp"
 #elif defined(NXNOW_MOBILE)
 // iOS and Android start the app through SDL: main() becomes SDL_main.
@@ -19,6 +20,7 @@
 #include <SDL3/SDL_main.h>
 #include "platform/mobile_platform.hpp"
 #endif
+#include <cstdio>
 #include <cstdlib>
 #include <exception>
 #include <fstream>
@@ -132,6 +134,9 @@ namespace
 void ShowStartupFailure(const std::string& message)
 {
     AppendBootLog("startup failure: " + message);
+#if defined(PLATFORM_KNULLI)
+    std::fprintf(stderr, "NxNow failed to start: %s\n", message.c_str());
+#endif
 #if defined(NXNOW_MOBILE)
     const std::string text = "NxNow failed to start.\n\n" + message;
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "NxNow", text.c_str(), nullptr);
@@ -147,10 +152,22 @@ int main(int argc, char* argv[])
         nxnow::shortcut::SetExecutablePath(argv[0]);
     auto launch_request = nxnow::shortcut::ReadLaunchRequest(argc, argv);
 
+#if defined(PLATFORM_KNULLI)
+    // Borealis's log reaches the port's log.txt line by line, even on a crash.
+    setvbuf(stdout, nullptr, _IOLBF, 0);
+    // The handheld's printed A confirms, as in Knulli's menu (before SDL
+    // reads the mapping).
+    if (const char* mapping = std::getenv("SDL_GAMECONTROLLERCONFIG"))
+        setenv("SDL_GAMECONTROLLERCONFIG", nxnow::input::BuiltInPadByLabels(mapping).c_str(), 1);
+#endif
 #if defined(NXNOW_MOBILE)
     std::string data_error;
     if (!nxnow::mobile::EnterDataDirectory(data_error))
     {
+#if defined(PLATFORM_KNULLI)
+        // No message box on the handheld's framebuffer: the port's log.txt.
+        std::fprintf(stderr, "NxNow failed to start: %s\n", data_error.c_str());
+#endif
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "NxNow", data_error.c_str(), nullptr);
         return EXIT_FAILURE;
     }
@@ -210,6 +227,9 @@ int main(int argc, char* argv[])
 
         const nxnow::StreamSettings startup_settings = nxnow::LoadStreamSettings();
         nxnow::SetInterfaceLanguage(startup_settings.interface_language);
+#if defined(PLATFORM_KNULLI)
+        nxnow::mobile::SetInterfaceSize(startup_settings.interface_size);
+#endif
         brls::Application::createWindow("NxNow");
 #if defined(NXNOW_MOBILE)
         nxnow::mobile::SetAvoidNotch(startup_settings.avoid_notch);

@@ -80,8 +80,23 @@ Knulli runs Linux on 64-bit ARM (Cortex-A53) with glibc and no DRM: its own
 SDL2 draws through the Mali framebuffer driver. NxNow therefore uses that SDL2
 (`PLATFORM_KNULLI`, `NXNOW_SDL2`) with Borealis's desktop platform and OpenGL
 ES 3, the same mobile code paths otherwise (`app/src/platform/knulli_platform.cpp`),
-and FFmpeg 7.1.2 decoding H.264 in software. The `Safe` profile (720p, 30 FPS)
-is the default there.
+and FFmpeg 7.1.2 decoding H.264 in software. The `Handheld` profile (540p,
+30 FPS) is the default there; an RG35XX Plus decodes it at 30 FPS.
+
+Knulli specifics, all under `PLATFORM_KNULLI`:
+
+- The card's `userdata` partition is exFAT, which refuses `:` in names: the
+  data lives in `~/.config/nxnow/sdmc`, reached through a `/tmp/nxnow/sdmc:`
+  symlink (`EnterDataDirectory`).
+- The handheld's own controller line in `SDL_GAMECONTROLLERCONFIG` is
+  positional; `input/builtin_pad_labels.hpp` swaps it so A is the printed A.
+- The Wi-Fi signal is read over nl80211 netlink (`platform/linux_wifi.hpp`):
+  Knulli has no `/proc/net/wireless`.
+- Interface size (Borealis `setInterfaceZoom`) is a setting shown on Knulli
+  only. The picture format (`video_picture_fit.hpp`, also used by Android's
+  MediaCodec renderer and the touch mapping) is shown on every `NXNOW_MOBILE`
+  build, and the Select combinations (`input/select_combos.hpp`) on every
+  platform.
 
 The Android NDK's clang and LLD build against a Debian 12 arm64 sysroot
 (`scripts/knulli/debian-sysroot.py` downloads the packages from Debian and
@@ -99,4 +114,4 @@ The zip is a port for `roms/ports` (and PortMaster): `NxNow.sh`, the `nxnow`
 folder (program, `port.json`, `gameinfo.xml`, pictures, README) and `images/`.
 On its first start, `NxNow.sh` adds NxNow's picture and description to the
 Ports `gamelist.xml` (`app/knulli/register-gamelist.py`), filling only empty
-fields.
+fields and replacing a description written by an earlier NxNow.

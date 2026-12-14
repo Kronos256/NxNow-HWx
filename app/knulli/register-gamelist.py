@@ -5,7 +5,8 @@
 
 Reads nxnow/gameinfo.xml and merges its entry into <ports folder>/gamelist.xml:
 the entry is added when missing, and only its empty fields are filled when
-present (the player's own changes and the other ports stay as they are).
+present (the player's own changes and the other ports stay as they are). A
+description written by an earlier NxNow version is replaced with the new one.
 Exit status: 0 when gamelist.xml was changed, 1 when nothing had to be, 2 on
 an error (gamelist.xml unreadable: it is then left untouched).
 """
@@ -15,6 +16,8 @@ import sys
 import xml.etree.ElementTree as ET
 
 FIELDS = ("name", "desc", "developer", "publisher", "genre", "players", "image", "thumbnail", "marquee")
+# First sentence of every description NxNow wrote: such a text is NxNow's own.
+OWN_DESCRIPTION = "GeForce NOW cloud gaming on your Anbernic handheld."
 
 
 def main() -> int:
@@ -53,6 +56,10 @@ def main() -> int:
                 ET.SubElement(game, field).text = value
                 changed = True
             elif not (node.text or "").strip():
+                node.text = value
+                changed = True
+            elif (field == "desc" and node.text.strip() != (value or "").strip()
+                  and node.text.strip().startswith(OWN_DESCRIPTION)):
                 node.text = value
                 changed = True
 

@@ -2,6 +2,7 @@
 #include "platform/mobile_platform.hpp"
 #endif
 #include "StreamView.hpp"
+#include "video_picture_fit.hpp"
 #include "input/TouchMapping.hpp"
 #include "main_activity.hpp"
 #include "main_tabs_view.hpp"
@@ -77,6 +78,9 @@ StreamView::StreamView(
         std::make_shared<nxnow::input::DeferredKeyboardInput>();
     mouse_speed_percent_ = stream_settings.mouse_speed_percent;
     dpad_left_stick_ = stream_settings.dpad_left_stick;
+    select_stick_clicks_ = stream_settings.select_stick_clicks;
+    select_dpad_ = stream_settings.select_dpad;
+    nxnow::video::SetPictureFit(nxnow::video::ParsePictureFit(stream_settings.picture_fit));
     keyboard_layout_ = stream_settings.keyboard_layout == "auto" ? nxnow::input::SystemKeyboardLayout() :
         nxnow::input::KeyboardLayoutForCloudCode(stream_settings.keyboard_layout);
     physical_keyboard_delivery_ = nxnow::input::PhysicalKeyboardDelivery(keyboard_layout_);
@@ -502,7 +506,7 @@ void StreamView::draw(NVGcontext* vg, float x, float y, float width, float heigh
             const int stream_height = std::max(1, session_->negotiated_stream_height());
             const auto target = nxnow::input::MapTouchToStream(
                 touch_position.x, touch_position.y, x, y, width, height,
-                stream_width, stream_height);
+                stream_width, stream_height, nxnow::video::CurrentPictureFit());
 
             if (!touch_pointer_initialized_ ||
                 touch_pointer_stream_width_ != stream_width ||

@@ -15,6 +15,7 @@
 #include "nte_credentials.hpp"
 #include "stream_end_policy.hpp"
 #include "stream_overlay_policy.hpp"
+#include "input/select_combos.hpp"
 #include "stream_overlay_view.hpp"
 #include "stream_settings.hpp"
 #include "queue_view.hpp"
@@ -229,6 +230,10 @@ private:
     int mouse_speed_percent_ = 100;
     // "D-pad as left stick": the game gets each controller's D-pad as its left stick.
     bool dpad_left_stick_ = false;
+    // Select + L1 / R1: L3 / R3; Select + D-pad: the D-pad (settings).
+    bool select_stick_clicks_ = false;
+    bool select_dpad_ = false;
+    std::array<nxnow::input::SelectCombos, nxnow::input::kRemoteControllerCount> select_combos_ {};
     nxnow::input::KeyboardLayout keyboard_layout_ = nxnow::input::KeyboardLayout::Us;
     int battery_percent_ = -1;
     std::chrono::steady_clock::time_point battery_sampled_at_ {};

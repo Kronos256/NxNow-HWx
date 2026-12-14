@@ -27,6 +27,24 @@ inline void MarkCustom(StreamSettings& value)
 
 inline void CycleResolution(StreamSettings& value)
 {
+#if defined(PLATFORM_KNULLI)
+    // 540p -> 720p -> 1080p -> 540p.
+    if (value.height >= 1080)
+    {
+        value.width = 960;
+        value.height = 540;
+    }
+    else if (value.height >= 720)
+    {
+        value.width = 1920;
+        value.height = 1080;
+    }
+    else
+    {
+        value.width = 1280;
+        value.height = 720;
+    }
+#else
     if (value.height >= 1080)
     {
         value.width = 1280;
@@ -37,6 +55,7 @@ inline void CycleResolution(StreamSettings& value)
         value.width = 1920;
         value.height = 1080;
     }
+#endif
     MarkCustom(value);
 }
 
@@ -48,7 +67,11 @@ inline void CycleFrameRate(StreamSettings& value)
 
 inline void CycleBitrate(StreamSettings& value)
 {
+#if defined(PLATFORM_KNULLI)
+    constexpr std::array<int, 7> bitrates {3000, 5000, 8000, 12000, 16000, 20000, 25000};
+#else
     constexpr std::array<int, 5> bitrates {8000, 12000, 16000, 20000, 25000};
+#endif
     int next = bitrates.front();
     for (int bitrate : bitrates)
     {

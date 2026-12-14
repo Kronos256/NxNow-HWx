@@ -1245,6 +1245,8 @@ void Application::setWindowSize(int width, int height)
     // screen that cuts off the bottom of the views.
     uncappedWindowScale = std::min(uncappedWindowScale, usableHeight / (float)ORIGINAL_WINDOW_HEIGHT);
 #endif
+    // NxNow: a bigger interface on a small screen.
+    uncappedWindowScale *= interfaceZoom;
     bool uiScaleIsCapped = Application::maximumUIScale > 0.0f
         && uncappedWindowScale > Application::maximumUIScale;
 
@@ -1256,6 +1258,19 @@ void Application::setWindowSize(int width, int height)
         activity->onWindowSizeChanged();
 
     brls::Application::setActiveEvent(true);
+}
+
+void Application::setInterfaceZoom(float zoom)
+{
+    zoom = std::clamp(zoom, 1.0f, 2.0f);
+    if (zoom == interfaceZoom)
+        return;
+    interfaceZoom = zoom;
+    if (windowWidth > 0 && windowHeight > 0)
+    {
+        setWindowSize((int)windowWidth, (int)windowHeight);
+        getWindowSizeChangedEvent()->fire();
+    }
 }
 
 void Application::setContentInsets(float left, float top, float right, float bottom)

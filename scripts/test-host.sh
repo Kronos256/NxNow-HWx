@@ -31,6 +31,9 @@ for name in app_launch_mode_policy artwork_image_policy atomic_file_replace auth
 done
 
 run_cpp ice_candidate_pair_policy -Iextern/libpeer/src
+run_cpp builtin_pad_labels
+run_cpp select_combos
+run_cpp video_picture_fit
 run_cpp microphone_sdp app/src/webrtc/microphone_sdp.cpp
 run_cpp microphone_downmix
 run_cpp localization app/src/localization.cpp
@@ -41,6 +44,8 @@ run_cpp update_client app/src/update_client.cpp -ljansson
 run_cpp nte_credentials app/src/nte_credentials.cpp
 run_cpp play_history_policy app/src/play_history.cpp -ljansson
 run_cpp stream_settings_persistence app/src/stream_settings.cpp app/src/localization.cpp -ljansson
+run_cpp knulli_stream_presets -DPLATFORM_KNULLI -DNXNOW_MOBILE \
+    app/src/stream_settings.cpp app/src/localization.cpp -ljansson
 run_cpp community_proxy_retirement app/src/stream_settings.cpp app/src/localization.cpp -ljansson
 run_cpp queue_notify_settings app/src/stream_settings.cpp app/src/localization.cpp -ljansson
 run_cpp app_state_session_generation app/src/app_state.cpp

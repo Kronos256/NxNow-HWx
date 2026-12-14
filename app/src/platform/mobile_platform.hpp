@@ -52,6 +52,12 @@ void FingerToInterface(float window_x, float window_y, float& x, float& y);
 // whole screen. Applied at once, and again when the safe area changes.
 void SetAvoidNotch(bool avoid);
 
+#if defined(PLATFORM_KNULLI)
+// The whole interface at this % of its size (100 to 200), at once.
+void SetInterfaceSize(int percent);
+
+#endif
+
 // Android: Wi-Fi without power saving or background scans while a game
 // streams (main thread). Elsewhere it does nothing.
 void SetStreamWifiLock(bool held);

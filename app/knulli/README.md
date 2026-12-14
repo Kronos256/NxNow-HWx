@@ -5,9 +5,9 @@ Plus, RG35XX H, RG35XX SP, RG34XX, RG40XX H/V, RG CubeXX, RG28XX…): play the P
 games you own on Steam, Epic Games, Ubisoft Connect, Xbox and more, streamed
 from NVIDIA's servers.
 
-**Experimental:** this build has not been tested on a handheld yet. Your
+**Experimental:** this build has been tested on an RG35XX Plus only. Your
 feedback is welcome on https://github.com/kazar-root/NxNow/issues (attach
-`nxnow/log.txt` and `/userdata/system/.config/nxnow/sdmc:/switch/NXNow/` logs).
+`nxnow/log.txt` and the logs in `/userdata/system/.config/nxnow/sdmc/switch/NXNow/`).
 
 You need a GeForce NOW account (free or paid) and Wi-Fi, 5 GHz if your
 handheld has it.
@@ -32,10 +32,16 @@ start PortMaster: it installs NxNow with its picture and description.
   Select** for 5 seconds: leave the game. **L1 + R1 + Select**: performance
   HUD. **L3 + R3** (if your handheld has sticks): mouse mode.
 - No sticks? **Settings › Advanced options › D-pad as left stick** gives the
-  game the D-pad as its left stick.
+  game the D-pad as its left stick. In the same place, turn on **Select + L1 /
+  R1** to click the sticks (L3 / R3), and **Select + D-pad** to send the real
+  D-pad while it is the left stick. A quick Select alone still reaches the game.
+- **Settings › Picture format**: the whole picture with black bars, or the full
+  screen, stretched or zoomed (the sides cut).
 - **Settings › Quit NxNow** (at the bottom) returns to Knulli.
-- The stream starts in **Safe** quality (720p, 30 FPS, 8 Mbit/s): the H700
-  decodes the video with its processor. 60 FPS may not keep up.
+- The stream starts in the **Handheld** profile (540p, 30 FPS, 5 Mbit/s): the
+  H700 decodes the video with its processor and its screen is 640 x 480.
+  **Smooth** (540p, 60 FPS) is next if it keeps up; 720p and 1080p stay in
+  Settings for handhelds that can decode them.
 
 Your account and settings stay in `/userdata/system/.config/nxnow`, kept when
 NxNow is updated.

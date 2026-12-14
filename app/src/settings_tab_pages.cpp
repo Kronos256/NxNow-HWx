@@ -4,6 +4,7 @@
 #include "membership_tier_policy.hpp"
 #include "controls_help_view.hpp"
 #include "ui_helpers.hpp"
+#include "input/combo_button_names.hpp"
 #if defined(NXNOW_MOBILE)
 #include "platform/mobile_platform.hpp"
 #endif
@@ -48,6 +49,13 @@ void SettingsTab::BuildStreamPage()
             [this] { return BitrateValue(draft_settings_.bitrate_kbps); },
             [this](brls::View* view) { return CycleBitrate(view); }));
     }
+#if defined(NXNOW_MOBILE)
+    // Phones, tablets and handhelds: their screens rarely have the game's shape.
+    stream->addView(MakeOptionRow("Picture format",
+        "The whole picture keeps its shape, with black bars where the screen's shape differs from the game's. Stretched fills the screen by stretching it; zoomed fills it by cutting the edges. Applied to the next game launch.",
+        [this] { return PictureFitLabel(draft_settings_.picture_fit); },
+        [this](brls::View* view) { return ChoosePictureFit(view); }));
+#endif
 #if defined(PLATFORM_IOS)
     stream->addView(MakeOptionRow("Video codec",
         "AV1 gives the best picture for the same bitrate but needs an iPhone 15 Pro, an iPad or Mac with an M3 chip, or newer: other devices use H.265. H.264 is the last resort. The video chip decodes all three. Applied to the next game launch.",
@@ -88,6 +96,22 @@ void SettingsTab::BuildPreferencesPage()
         "For a controller without sticks: in a game, the D-pad moves the left stick. The menus and the purple keyboard keep the D-pad. Applied to the next game launch.",
         [this] { return draft_settings_.dpad_left_stick ? "Enabled" : "Disabled"; },
         [this](brls::View*) { return ToggleOption(&StreamSettings::dpad_left_stick); }));
+    {
+        // Named as the controller in hand prints them (Select, View, Share...).
+        const auto names = input::ControllerComboButtonNames();
+        controls->addView(MakeOptionRow(
+            TrFormat("{0} + {1} / {2}: L3 / R3", {names.select, names.left_bumper, names.right_bumper}),
+            TrFormat("For a controller or handheld without sticks: in a game, hold {0} and press {1} or {2} to click the left or right stick (L3 or R3). {0} alone still reaches the game. Applied to the next game launch.",
+                     {names.select, names.left_bumper, names.right_bumper}),
+            [this] { return draft_settings_.select_stick_clicks ? "Enabled" : "Disabled"; },
+            [this](brls::View*) { return ToggleOption(&StreamSettings::select_stick_clicks); }));
+        controls->addView(MakeOptionRow(
+            TrFormat("{0} + D-pad: D-pad", {names.select}),
+            TrFormat("While the D-pad is the left stick: in a game, hold {0} and press the D-pad to send the real D-pad. {0} alone still reaches the game. Applied to the next game launch.",
+                     {names.select}),
+            [this] { return draft_settings_.select_dpad ? "Enabled" : "Disabled"; },
+            [this](brls::View*) { return ToggleOption(&StreamSettings::select_dpad); }));
+    }
     controls->addView(MakeOptionRow("Mouse speed",
         "Adjust left-stick mouse speed. L3 + R3 switches between mouse and gamepad in every game.",
         [this] { return std::to_string(draft_settings_.mouse_speed_percent) + " %"; },
@@ -227,6 +251,14 @@ void SettingsTab::BuildAppPage()
     language->addView(MakeOptionRow("App language", "Choose the launcher language.",
         [this] { return InterfaceLanguageLabel(draft_settings_.interface_language); },
         [this](brls::View* view) { return ChooseInterfaceLanguage(view); }));
+#if defined(PLATFORM_KNULLI)
+    language->addView(MakeOptionRow("Interface size",
+        "Makes the text and the whole interface bigger on the handheld's small screen.",
+        [this] { return std::to_string(draft_settings_.interface_size) + " %"; },
+        [this](brls::View*) {
+            return ChoosePercent("Interface size", {100, 115, 130, 150}, &StreamSettings::interface_size);
+        }));
+#endif
     content_container_->addView(language);
     auto* about = MakeSection({});
     about->addView(MakeActionRow("Controls & help", "Controller shortcuts and automatic USB keyboard/mouse support in every game.", "Open",

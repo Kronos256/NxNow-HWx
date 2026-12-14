@@ -128,13 +128,21 @@ Every controller's **Start** and **Select** work like **+ and −**, whatever th
 
 For a controller without sticks (a Super Nintendo style pad), turn on **Settings › Advanced options › D-pad as left stick**: in a game, the D-pad then moves the left stick. The menus and the purple keyboard keep the D-pad. On Android and Google TV, such a pad is recognised as a controller, not as a TV remote, so its **Start + Select** shortcuts work.
 
+Two more settings in the same place, off by default, help such a pad: **Select + L1 / R1** click the left and right sticks (L3 / R3), and **Select + D-pad** gives the game the real D-pad while the D-pad is the left stick. Their names follow the controller in hand: **View + LB / RB** on Xbox, **Share** (**Create**) **+ L1 / R1** on PlayStation, **− + L / R** on Switch. A quick Select alone still reaches the game.
+
 ---
 
 ## 11. Does NxNow run on Knulli (Anbernic handhelds)?
 
 Yes, as an experimental port: **NxNow-Knulli.zip**, for Anbernic handhelds with the H700 chip (RG35XX Plus, H and SP, RG34XX, RG40XX H/V, RG CubeXX, RG28XX…). Unzip it into `/userdata/roms/ports`, then **Game settings › Update gamelists**: NxNow appears in **Ports** with its picture and description.
 
-It has not been tested on a handheld yet. The H700 decodes the video with its processor, so keep the **Safe** profile (720p, 30 FPS) and a 5 GHz Wi-Fi network. If NxNow doesn't start or stays black, open an issue with the `ports/nxnow/log.txt` file.
+It has been tested on an RG35XX Plus; the other models are untested. The H700 decodes the video with its processor, so keep the **Handheld** profile (540p, 30 FPS) or try **Smooth** (540p, 60 FPS), on a 5 GHz Wi-Fi network. If NxNow doesn't start or stays black, open an issue with the `ports/nxnow/log.txt` file.
+
+---
+
+## 12. Why are there black bars above and below the game (or on its sides)?
+
+The game is streamed in 16:9. When your screen has another shape (a 4:3 Knulli handheld, a long phone, a tablet), NxNow shows the whole picture with black bars. On iPhone, iPad, Android and Knulli, **Settings › Picture format** fills the screen instead: **Stretched** (the whole picture, a little distorted) or **Zoomed** (the edges cut). Touch on the picture follows the format you choose.
 
 ---
 

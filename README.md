@@ -20,6 +20,16 @@ Beautiful design · Multilingual experience · Controller-first navigation · Cl
 
 ---
 
+## What's new in v0.2l
+
+- **Picture format: fill the screen.** On iPhone, iPad, Android and Knulli, **Settings › Picture format** shows the whole picture with black bars (by default), **stretched** to fill the screen, or **zoomed** with the edges cut. Touch on the picture follows the format.
+- **Select shortcuts for controllers without sticks, on every device.** In **Settings › Advanced options** (off by default), **Select + L1 / R1** click the sticks (**L3 / R3**), and **Select + D-pad** gives the game the real D-pad while **D-pad as left stick** is on. Their names follow the controller in hand: **View + LB / RB** on Xbox, **Share** (**Create**) **+ L1 / R1** on PlayStation, **− + L / R** on Switch. A quick **Select** alone still reaches the game.
+- **Knulli fixed and tested on an RG35XX Plus.** The first **`NxNow-Knulli.zip`** of v0.2k did not start; the new one does, at **540p and 30 FPS** by default (720p and 1080p stay in Settings). **A / B / X / Y** follow the printed letters, **Settings › Interface size** goes up to 150 %, and the top bar shows the Wi-Fi signal. See [Knulli](#knulli-anbernic-handhelds-experimental).
+
+**The application identifies this release as 0.2.11 on every device.**
+
+> **Have fun!**
+
 ## What's new in v0.2k
 
 **New controller shortcuts, the same on every device.**
@@ -35,7 +45,7 @@ Beautiful design · Multilingual experience · Controller-first navigation · Cl
 - The four-button exit (**+ − ZL ZR**) and the 1.5-second hold on the touch controller are gone: hold **+ and −** (**Menu + View**) for 5 seconds instead, also on the touch controller.
 - **Every controller's Start and Select.** PlayStation **Options + Share** (**Create**), and the **Start + Select** of any Bluetooth controller, work like **+ and −**.
 - **Controllers without sticks.** On Android and Google TV, a Bluetooth pad with only a D-pad (Super Nintendo style) is now a real controller, no longer taken for a TV remote, so its **Start + Select** shortcuts work. The new **Settings › Advanced options › D-pad as left stick** gives the game its D-pad as the left stick; the menus and the purple keyboard keep the D-pad.
-- **New: NxNow for Knulli (experimental).** Anbernic handhelds with the H700 chip running Knulli get their own build, **`NxNow-Knulli.zip`**: a port that appears in **Ports** with its picture and description. It has not been tested on a handheld yet. See [Knulli](#knulli-anbernic-handhelds-experimental).
+- **New: NxNow for Knulli (experimental).** Anbernic handhelds with the H700 chip running Knulli get their own build, **`NxNow-Knulli.zip`**: a port that appears in **Ports** with its picture and description. See [Knulli](#knulli-anbernic-handhelds-experimental).
 
 **The application identifies this release as 0.2.10 on every device.**
 
@@ -267,13 +277,13 @@ Updates install over the previous version and keep your account and settings.
 
 ### Knulli (Anbernic handhelds, experimental)
 
-NxNow for Knulli runs on Anbernic handhelds with the Allwinner H700 chip (RG35XX Plus, RG35XX H, RG35XX SP, RG34XX, RG40XX H/V, RG CubeXX, RG28XX…). It is distributed as **`NxNow-Knulli.zip`**, a port for the **Ports** list. **It has not been tested on a handheld yet**: your feedback is welcome in the [issues](https://github.com/kazar-root/NxNow/issues).
+NxNow for Knulli runs on Anbernic handhelds with the Allwinner H700 chip (RG35XX Plus, RG35XX H, RG35XX SP, RG34XX, RG40XX H/V, RG CubeXX, RG28XX…). It is distributed as **`NxNow-Knulli.zip`**, a port for the **Ports** list. **It has been tested on an RG35XX Plus** (540p at 30 FPS); the other models are untested: your feedback is welcome in the [issues](https://github.com/kazar-root/NxNow/issues).
 
 1. Download **`NxNow-Knulli.zip`** from the [latest Releases](https://github.com/kazar-root/NxNow/releases).
 2. Unzip it into the `ports` folder of your Knulli card (`/userdata/roms/ports`, or `\\KNULLI\share\roms\ports` over the network). You get `NxNow.sh`, the `nxnow` folder and `images`. You can also copy the zip into PortMaster's `autoinstall` folder and start PortMaster.
 3. In Knulli, open **Game settings › Update gamelists**, then start **NxNow** from **Ports** and sign in to NVIDIA as on the Switch. NxNow's picture and description are added to the list the first time it starts.
 
-The H700 decodes the video with its processor, so the stream starts in the **Safe** profile (720p, 30 FPS). The handheld's controls work like a controller: **Start + Select** opens the purple keyboard, the only keyboard there, and holding them for 5 seconds ends the session. **Settings › Quit NxNow** returns to Knulli. Your account and settings stay in `/userdata/system/.config/nxnow` when you update.
+The H700 decodes the video with its processor, so the stream starts in the **Handheld** profile (540p, 30 FPS); **Smooth** is 540p at 60 FPS, and 720p and 1080p stay in Settings for handhelds that can decode them. **Settings › Picture format** fills the 4:3 screen: stretched, or zoomed with the sides cut (the whole picture, with black bars, by default). The handheld's controls work like a controller: **Start + Select** opens the purple keyboard, the only keyboard there, and holding them for 5 seconds ends the session. In **Settings › Advanced options**, **Select + L1 / R1** can click the sticks (L3 / R3) on a handheld without sticks, and **Select + D-pad** gives the game the real D-pad while the D-pad is the left stick; both are off by default and named after the controller in hand (View + LB / RB on an Xbox controller). **Settings › Quit NxNow** returns to Knulli. Your account and settings stay in `/userdata/system/.config/nxnow` when you update.
 
 ### On a touchscreen
 

@@ -1,6 +1,7 @@
 #ifdef USE_GL_RENDERER
 
 #include "GLVideoRenderer.hpp"
+#include "../../video_picture_fit.hpp"
 #include "../../stream_diagnostics.hpp"
 
 // TODO: rework logging with callbacks
@@ -516,14 +517,17 @@ void GLVideoRenderer::checkAndInitialize(int width, int height,
 
 void GLVideoRenderer::checkAndUpdateScale(int width, int height,
                                           AVFrame* frame) {
+    const auto picture_fit = nxnow::video::CurrentPictureFit();
     const bool size_changed =
         (m_frame_width != frame->width) || (m_frame_height != frame->height) ||
         (m_screen_width != width) || (m_screen_height != height);
+    const bool fit_changed = picture_fit != m_picture_fit;
+    m_picture_fit = picture_fit;
     // OpenGL ES: the interface drawn between two frames leaves the vertex
     // state unreliable, so it is bound again every frame. That part is cheap;
     // the textures are only rebuilt when a size changes (rebuilding three
     // 1080p textures 60 times a second made the picture stutter).
-    if (!size_changed && use_core_shaders())
+    if (!size_changed && !fit_changed && use_core_shaders())
         return;
 
     m_frame_width = frame->width;
@@ -576,18 +580,11 @@ void GLVideoRenderer::checkAndUpdateScale(int width, int height,
         m_textures_created = true;
     }
 
-    float frameAspect = ((float)m_frame_height / (float)m_frame_width);
-    float screenAspect = ((float)m_screen_height / (float)m_screen_width);
-
-    if (frameAspect > screenAspect) {
-        float multiplier = frameAspect / screenAspect;
-        glUniform4f(m_uv_data_location, 0.5f - 0.5f * (1.0f / multiplier),
-                    0.0f, multiplier, 1.0f);
-    } else {
-        float multiplier = screenAspect / frameAspect;
-        glUniform4f(m_uv_data_location, 0.0f,
-                    0.5f - 0.5f * (1.0f / multiplier), 1.0f, multiplier);
-    }
+    // Fit, stretched or zoomed, as the settings ask (video_picture_fit.hpp).
+    const auto uv = nxnow::video::PictureUv(
+        static_cast<float>(m_frame_width), static_cast<float>(m_frame_height),
+        static_cast<float>(m_screen_width), static_cast<float>(m_screen_height), picture_fit);
+    glUniform4f(m_uv_data_location, uv[0], uv[1], uv[2], uv[3]);
 }
 
 void GLVideoRenderer::draw(NVGcontext* vg, int width, int height,

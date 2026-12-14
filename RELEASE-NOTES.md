@@ -1,6 +1,43 @@
-# NxNow v0.2k — New controller shortcuts and the purple keyboard in the menus
+# NxNow v0.2l — Picture format, Select shortcuts for every controller, and Knulli fixed
 
 ## What's new
+
+**Picture format: fill the screen (iPhone, iPad, Android, Knulli)**
+
+- The game is streamed in 16:9. On a screen of another shape (a long phone, an iPad, the 4:3 screen of a Knulli handheld), NxNow showed the whole picture with black bars, and nothing else.
+- **Settings › Picture format** now offers three choices: **Whole picture (black bars)**, the default; **Stretched (full screen)**, the whole picture a little distorted; **Zoomed (full screen)**, the edges cut.
+- Touch on the picture follows the format you choose.
+
+**Select shortcuts for controllers without sticks (every device)**
+
+Two new settings in **Settings › Advanced options**, off by default:
+
+- **Select + L1 / R1** click the left and right sticks (**L3 / R3**), for a handheld or a pad that has no sticks to press.
+- **Select + D-pad** gives the game the real D-pad while **D-pad as left stick** is on. Until now, turning that setting on left the game without its D-pad.
+
+Their names follow the controller in hand:
+
+| Controller | Stick clicks | Real D-pad |
+| --- | --- | --- |
+| Xbox | **View + LB / RB** | **View + D-pad** |
+| PlayStation | **Share** (**Create**) **+ L1 / R1** | **Share** (**Create**) **+ D-pad** |
+| Switch, Switch 2 | **− + L / R** | **− + D-pad** |
+| Other controllers, Knulli | **Select + L1 / R1** | **Select + D-pad** |
+
+- A quick **Select** alone still reaches the game, when you let it go. Held longer, or with another button, it goes through as usual.
+- **Start + Select** stays NxNow's shortcut: the purple keyboard, or the exit when held for 5 seconds.
+
+**Knulli: fixed and tested on an RG35XX Plus**
+
+- The **NxNow-Knulli.zip** first published with v0.2k did not start: Knulli's card refused the name of its data folder. Download the new zip and unzip it over the old one. Your account and settings are kept.
+- **540p by default.** The H700 decodes the video with its processor: the stream starts in the **Handheld** profile (540p, 30 FPS, 5 Mbit/s), which an RG35XX Plus decodes at 30 FPS with about a quarter of its processor. **Smooth** is 540p at 60 FPS; 720p and 1080p stay in Settings for handhelds that can decode them. A first start at 1080p is moved to 540p once.
+- **A**, **B**, **X** and **Y** follow the letters printed on the handheld, as in Knulli's menus.
+- **Settings › Interface size** (up to 150 %) makes the text bigger on the small screen.
+- The top bar shows the Wi-Fi signal.
+- **Settings › Picture format** and the **Select** shortcuts above fill the 4:3 screen and replace the missing sticks.
+- **Settings › Quit NxNow** returns to Knulli.
+
+## From v0.2k
 
 **The same shortcuts on every device**
 
@@ -22,11 +59,7 @@
 
 **New: NxNow for Knulli (experimental)**
 
-- Anbernic handhelds with the Allwinner H700 chip running **Knulli** (RG35XX Plus, H and SP, RG34XX, RG40XX H/V, RG CubeXX, RG28XX…) get their own build: **NxNow-Knulli.zip**, a port for the **Ports** list, with its picture and description.
-- **It has not been tested on a handheld yet.** Your feedback is welcome in the issues, with the `nxnow/log.txt` file of the port.
-- Everything of v0.2k is there: the purple keyboard (the only keyboard on the handheld), the **Start + Select** shortcuts, **D-pad as left stick**, the network bars and the 8 languages.
-- The H700 decodes the video with its processor: the stream starts in the **Safe** profile (720p, 30 FPS, 8 Mbit/s). 5 GHz Wi-Fi is recommended.
-- **Settings › Quit NxNow** returns to Knulli.
+- Anbernic handhelds with the Allwinner H700 chip running **Knulli** (RG35XX Plus, H and SP, RG34XX, RG40XX H/V, RG CubeXX, RG28XX…) get their own build, **NxNow-Knulli.zip**, a port for the **Ports** list, with its picture and description. The zip first published with v0.2k did not start: v0.2l fixes it.
 
 **The purple keyboard in the menus**
 
@@ -40,22 +73,6 @@
 - **On Android and Google TV**, the bars show the Wi-Fi or mobile signal strength.
 - **On iPhone and iPad**, Apple gives apps no signal strength. NxNow reads the bars from iOS's own status bar. If your iOS version doesn't provide them, only the network's name is shown.
 - Switch and Switch 2 are unchanged. Their files are rebuilt as 0.2.9.
-
-## From v0.2i
-
-**On every device**
-
-- **The purple keyboard.** **+ and −** (**Menu + View**; **ZR + R3** in v0.2i) opens NxNow's own keyboard over the game. On Switch and Switch 2, it replaces the Switch keyboard. Move with the D-pad or the left stick. **A** types, **B** deletes, **X** adds a space, **Y** switches capitals and **L3** shows the symbols (@#&). **+** (**Menu**) sends Enter and **−** (**View**) closes it. In World of Warcraft, the same shortcut opens the chat with the keyboard: **+** sends your message and **−** cancels it.
-- **Your game's layout.** Only the characters your game's keyboard layout can type are shown, so an AZERTY game gets an AZERTY keyboard.
-- **Size and opacity in the game.** **L / R** (**LB / RB**) change its opacity and **ZL / ZR** (**LT / RT**) its size. They are also in **Settings › Advanced options › Virtual keyboard** and are kept for next time.
-- **Type with your fingers.** On a touchscreen, and on the Switch in handheld mode, a key types as soon as your finger lands on it. Hold the line of text or the keyboard's edge for **3 seconds** (a purple bar fills), then drag it anywhere: it stays there.
-- **World of Warcraft follows your setting.** A/B and X/Y are no longer swapped by force in WoW. **Button mapping** on Switch, and **Swap A/B and X/Y** on phones, tablets and TVs, now decide in every game, WoW included. The right choice depends on your controller.
-
-**On iPhone, iPad and Android phones and tablets**
-
-- **A nicer touch-controller editor.** Hold the controller button at the top of the screen: a purple window sets the size and opacity of each control with sliders and round − / + buttons, and the selected control is outlined in purple.
-- **The window stays put.** It no longer moves when you change the size. Hold it for 3 seconds to move it, and set its own size and opacity with the buttons around **This window**.
-- **The keyboard button's opacity setting is gone**: the keyboard has its own size and opacity instead.
 
 ## Installation / update
 
@@ -75,13 +92,13 @@
 
 1. Copy **NxNow-Android.apk** to the TV, for example with a USB drive and a file manager, or with an app such as *Send Files to TV* or *Downloader*.
 2. Open it and allow that app to install unknown apps when asked.
-3. Start NxNow from the home screen. It installs over v0.2j and keeps your account and settings.
+3. Start NxNow from the home screen. It installs over v0.2k and keeps your account and settings.
 
 **Android phones and tablets (Android 7.0 or later)**
 
 1. Download **NxNow-Android.apk** below on your phone or tablet.
 2. Open it, allow your browser or file app to install apps when Android asks, then tap **Install**. If Play Protect warns you, choose **Install anyway**.
-3. Your account and settings are kept when you install over v0.2j.
+3. Your account and settings are kept when you install over v0.2k.
 
 The same file holds the 64-bit and the 32-bit version: Android installs the right one.
 
@@ -89,17 +106,17 @@ The same file holds the 64-bit and the 32-bit version: Android installs the righ
 
 1. Download **NxNow-iOS.ipa** below.
 2. Install it with **AltStore** or **Sideloadly**, which sign it with your own Apple ID. With a free Apple ID, refresh it every 7 days.
-3. Your account and settings are kept when you install over v0.2j.
+3. Your account and settings are kept when you install over v0.2k.
 
-**Knulli: Anbernic H700 handhelds (experimental, untested)**
+**Knulli: Anbernic H700 handhelds (experimental, tested on an RG35XX Plus)**
 
 1. Download **NxNow-Knulli.zip** below.
 2. Unzip it into the **ports** folder of your Knulli card (**/userdata/roms/ports**, or **\\\\KNULLI\\share\\roms\\ports** over the network): you get **NxNow.sh**, **nxnow** and **images**. Or copy the zip into PortMaster's **autoinstall** folder and start PortMaster.
 3. In Knulli, open **Game settings › Update gamelists**, then start **NxNow** from **Ports**. Its picture and description are added the first time it starts. Your account and settings stay in **/userdata/system/.config/nxnow** when you update.
 
-**Release name: v0.2k. The application identifies this release as 0.2.10 on every device.**
+**Release name: v0.2l. The application identifies this release as 0.2.11 on every device.**
 
-The matching application source is available from this release's source-code downloads (tag v0.2.10). The FFmpeg source archive of the Switch NROs is attached below; the FFmpeg sources of the iPhone, iPad, Android and Knulli versions are in the source code (`third_party/mobile/`). Every version now includes the purple keyboard of LunaONE, and the iPhone, iPad and Android versions its touch controller; all are distributed under GPL-3.0 (see NOTICE.md).
+The matching application source is available from this release's source-code downloads (tag v0.2.11). The FFmpeg source archive of the Switch NROs is attached below; the FFmpeg sources of the iPhone, iPad, Android and Knulli versions are in the source code (`third_party/mobile/`). Every version now includes the purple keyboard of LunaONE, and the iPhone, iPad and Android versions its touch controller; all are distributed under GPL-3.0 (see NOTICE.md).
 
 Thank you for your feedback. Have fun!
 
@@ -110,9 +127,9 @@ Thank you for your feedback. Have fun!
 SHA-256:
 
 ```
-06b08d0a3507122acdd9405afc5c6950f9d0edba7e7f8d947a294ac84f57a34c  NxNow-iOS.ipa
-7d5952e763ab33b60ae7edee296d43f6888b5ac5db1c75d376ba12d227d8193a  NxNow-Android.apk
-c1571b7e2714466aa0592a7044e6e0010792396d8246a4112542a3a5fbebc687  NxNow.nro
-4e2ebaa0c2a3c530288497bad6b76b9586f61019dd32a14924e443d5b9ce971b  NxNow-Switch2.nro
-2a8d3d36c054f47fe799bc07e639c640e6405adb38084687d5871c3347875663  NxNow-Knulli.zip
+3536e8faacc75ef608551db8907391557683a087815f4c162d26c7e28439768c  NxNow-iOS.ipa
+5196b68cf9031699bb690fdd0ec679cbee54879ab44c66630932cffcea03d566  NxNow-Android.apk
+c1999a235927ef053d8b0a95d4c23e27b2aeed114907538730ecf53166b9d99e  NxNow.nro
+9cf0c6ee3c3ad891da6ffdf0acfab396967b8f7ecc871bc6a0a591b7e52c9c32  NxNow-Switch2.nro
+eced5e9a14c5970323dcdbb90fd82d31f2b32e661abb87beaa3e97bab092b21c  NxNow-Knulli.zip
 ```

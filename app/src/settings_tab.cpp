@@ -314,6 +314,9 @@ bool SettingsTab::SaveChanges(brls::View* view)
 #if defined(NXNOW_MOBILE)
     nxnow::mobile::SetAvoidNotch(saved_settings_.avoid_notch);
 #endif
+#if defined(PLATFORM_KNULLI)
+    nxnow::mobile::SetInterfaceSize(saved_settings_.interface_size);
+#endif
     dirty_ = false;
     RefreshSummary();
     UpdateOptionValues();

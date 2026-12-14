@@ -10,13 +10,13 @@ struct StreamSettings
 {
 #if defined(PLATFORM_KNULLI)
     // A Knulli handheld decodes in software on its four small cores: the
-    // "Safe" preset (720p, 30 FPS) by default.
-    std::string preset_id = "safe";
-    std::string label     = "Safe";
-    int width             = 1280;
-    int height            = 720;
+    // "Handheld" preset (540p, 30 FPS) by default.
+    std::string preset_id = "handheld";
+    std::string label     = "Handheld";
+    int width             = 960;
+    int height            = 540;
     int fps               = 30;
-    int bitrate_kbps      = 8000;
+    int bitrate_kbps      = 5000;
 #else
     std::string preset_id = "balanced";
     std::string label     = "Balanced";
@@ -52,6 +52,13 @@ struct StreamSettings
     // For a controller without sticks: the game gets the D-pad as its left
     // stick (input/dpad_left_stick.hpp).
     bool dpad_left_stick = false;
+    // Select + L1 / R1 give the game L3 / R3, and Select + D-pad the D-pad
+    // while it is the left stick (input/select_combos.hpp).
+    bool select_stick_clicks = false;
+    bool select_dpad = false;
+    // How the picture fills the screen: "fit" (whole picture, black bars
+    // where the shapes differ), "stretch" or "zoom" (video_picture_fit.hpp).
+    std::string picture_fit = "fit";
     std::string stream_mode = "Optimal";
     std::string image_quality_mode = "Adaptive";
     std::string interface_language = "auto";
@@ -82,6 +89,9 @@ struct StreamSettings
     // 0 left to 100 right, 0 top to 100 bottom.
     int virtual_keyboard_x = 50;
     int virtual_keyboard_y = 100;
+    // The whole interface, text included, in % of its size (Knulli's small
+    // screens: Settings › Interface size).
+    int interface_size = 100;
     std::string touch_layout;
 
     bool operator==(const StreamSettings&) const = default;
