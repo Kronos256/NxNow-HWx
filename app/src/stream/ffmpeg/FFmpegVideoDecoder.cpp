@@ -135,8 +135,9 @@ int FFmpegVideoDecoder::setup(int video_format, int width, int height,
     }
 
     int perf_lvl = LOW_LATENCY_DECODE;
-#if defined(PLATFORM_SWITCH)
-    // H.264 deblocking is one of the largest software decode costs on Tegra X1.
+#if defined(PLATFORM_SWITCH) || defined(PLATFORM_KNULLI)
+    // H.264 deblocking is one of the largest software decode costs on Tegra X1
+    // (and on the Cortex-A53 of a Knulli handheld).
     // The cloud stream is already filtered by the encoder, so trading a small
     // amount of edge quality for stable frame time is preferable to frame loss.
     if (!m_uses_hardware_frames)

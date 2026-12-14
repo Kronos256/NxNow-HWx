@@ -9,7 +9,11 @@
 #include <curl/curl.h>
 
 #include <borealis.hpp>
-#if defined(NXNOW_MOBILE)
+#if defined(NXNOW_SDL2)
+// Knulli: a Linux program on the handheld's own SDL2.
+#include <SDL2/SDL.h>
+#include "platform/mobile_platform.hpp"
+#elif defined(NXNOW_MOBILE)
 // iOS and Android start the app through SDL: main() becomes SDL_main.
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -177,6 +181,10 @@ int main(int argc, char* argv[])
 
         AppendBootLog("boot: curl_global_init ok");
         AppendBootLog("boot: calling brls::Application::init()");
+#if defined(PLATFORM_KNULLI)
+        // The handheld's whole screen, at its own size (640 x 480 on most).
+        VideoContext::FULLSCREEN = true;  // Borealis declares it outside brls::
+#endif
 
         if (!brls::Application::init())
         {
@@ -188,7 +196,11 @@ int main(int argc, char* argv[])
         AppendBootLog("boot: brls::Application::init ok");
 #if defined(NXNOW_MOBILE)
         // Game sound and microphone (Borealis only starts video, events and controllers).
+#if defined(NXNOW_SDL2)
+        if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0)
+#else
         if (!SDL_InitSubSystem(SDL_INIT_AUDIO))
+#endif
             AppendBootLog(std::string("boot: SDL audio unavailable: ") + SDL_GetError());
 #endif
         brls::Application::getExitEvent()->subscribe([] {

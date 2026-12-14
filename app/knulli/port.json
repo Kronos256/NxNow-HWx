@@ -1,0 +1,35 @@
+{
+    "version": 2,
+    "name": "nxnow.zip",
+    "items": [
+        "NxNow.sh",
+        "nxnow"
+    ],
+    "items_opt": [],
+    "attr": {
+        "title": "NxNow",
+        "porter": [
+            "KazaR-RooT"
+        ],
+        "desc": "GeForce NOW cloud gaming on your handheld: play the PC games you own on Steam, Epic Games, Ubisoft Connect, Xbox and more, streamed from NVIDIA's servers. Experimental Knulli build (@NXNOW_VERSION@), for Anbernic H700 handhelds.",
+        "desc_md": null,
+        "inst": "Ready to run. A GeForce NOW account (free or paid) and Wi-Fi are needed. Sign in from NxNow with a code on your phone.",
+        "inst_md": null,
+        "genres": [
+            "other"
+        ],
+        "image": {
+            "screenshot": "screenshot.png",
+            "cover": "cover.png"
+        },
+        "rtr": true,
+        "exp": true,
+        "runtime": [],
+        "store": [],
+        "availability": "full",
+        "reqs": [],
+        "arch": [
+            "aarch64"
+        ]
+    }
+}

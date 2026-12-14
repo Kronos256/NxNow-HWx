@@ -10,7 +10,7 @@
 
 **The best way to play WoW Forever on Nintendo Switch right now! Have fun!**
 
-**Now also on Nintendo Switch 2, iPhone, iPad, Android and Google TV.**
+**Now also on Nintendo Switch 2, iPhone, iPad, Android, Google TV and Knulli handhelds (experimental).**
 
 Beautiful design · Multilingual experience · Controller-first navigation · Cloud gaming on the go
 
@@ -35,6 +35,7 @@ Beautiful design · Multilingual experience · Controller-first navigation · Cl
 - The four-button exit (**+ − ZL ZR**) and the 1.5-second hold on the touch controller are gone: hold **+ and −** (**Menu + View**) for 5 seconds instead, also on the touch controller.
 - **Every controller's Start and Select.** PlayStation **Options + Share** (**Create**), and the **Start + Select** of any Bluetooth controller, work like **+ and −**.
 - **Controllers without sticks.** On Android and Google TV, a Bluetooth pad with only a D-pad (Super Nintendo style) is now a real controller, no longer taken for a TV remote, so its **Start + Select** shortcuts work. The new **Settings › Advanced options › D-pad as left stick** gives the game its D-pad as the left stick; the menus and the purple keyboard keep the D-pad.
+- **New: NxNow for Knulli (experimental).** Anbernic handhelds with the H700 chip running Knulli get their own build, **`NxNow-Knulli.zip`**: a port that appears in **Ports** with its picture and description. It has not been tested on a handheld yet. See [Knulli](#knulli-anbernic-handhelds-experimental).
 
 **The application identifies this release as 0.2.10 on every device.**
 
@@ -263,6 +264,16 @@ NxNow for Android (7.0 or later) is distributed as **`NxNow-Android.apk`**, outs
 On a TV, NxNow appears on the home screen with its banner. The remote moves through the menus and **Back** goes back; play with a Bluetooth controller. **Menu + View** (**Start + Select**) opens NxNow's purple keyboard to type in a game, and holding them for 5 seconds ends the session. The on-screen controller and the **Screen notch** option are not shown on a TV. An Ethernet cable gives the steadiest picture; on Wi-Fi, the quality of your network decides how many packets are lost.
 
 Updates install over the previous version and keep your account and settings.
+
+### Knulli (Anbernic handhelds, experimental)
+
+NxNow for Knulli runs on Anbernic handhelds with the Allwinner H700 chip (RG35XX Plus, RG35XX H, RG35XX SP, RG34XX, RG40XX H/V, RG CubeXX, RG28XX…). It is distributed as **`NxNow-Knulli.zip`**, a port for the **Ports** list. **It has not been tested on a handheld yet**: your feedback is welcome in the [issues](https://github.com/kazar-root/NxNow/issues).
+
+1. Download **`NxNow-Knulli.zip`** from the [latest Releases](https://github.com/kazar-root/NxNow/releases).
+2. Unzip it into the `ports` folder of your Knulli card (`/userdata/roms/ports`, or `\\KNULLI\share\roms\ports` over the network). You get `NxNow.sh`, the `nxnow` folder and `images`. You can also copy the zip into PortMaster's `autoinstall` folder and start PortMaster.
+3. In Knulli, open **Game settings › Update gamelists**, then start **NxNow** from **Ports** and sign in to NVIDIA as on the Switch. NxNow's picture and description are added to the list the first time it starts.
+
+The H700 decodes the video with its processor, so the stream starts in the **Safe** profile (720p, 30 FPS). The handheld's controls work like a controller: **Start + Select** opens the purple keyboard, the only keyboard there, and holding them for 5 seconds ends the session. **Settings › Quit NxNow** returns to Knulli. Your account and settings stay in `/userdata/system/.config/nxnow` when you update.
 
 ### On a touchscreen
 

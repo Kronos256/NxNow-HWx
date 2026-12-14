@@ -8,7 +8,7 @@ include("${BOREALIS_LIBRARY}/cmake/commonOption.cmake")
 set(NXNOW_MOBILE_DEPS "" CACHE PATH "Prefix with the libraries built by scripts/mobile/build-deps-*.sh")
 if (NOT EXISTS "${NXNOW_MOBILE_DEPS}/lib/libcurl.a")
     message(FATAL_ERROR "Set NXNOW_MOBILE_DEPS to the prefix built by scripts/mobile/build-deps-ios.sh "
-        "or build-deps-android.sh (it must contain lib/libcurl.a).")
+        "build-deps-android.sh or scripts/knulli/build-deps-knulli.sh (it must contain lib/libcurl.a).")
 endif ()
 
 if (PLATFORM_IOS)
@@ -27,8 +27,26 @@ if (PLATFORM_ANDROID)
     set(ANDROID_ABI "arm64-v8a" CACHE STRING "Android ABI")
     set(ANDROID_PLATFORM "android-24" CACHE STRING "Oldest Android version supported (7.0)")
 endif ()
+if (PLATFORM_KNULLI)
+    # Knulli's SDL2 carries the Mali framebuffer driver (no DRM on the H700):
+    # Borealis's desktop platform on that SDL2, with OpenGL ES 3.
+    if (NOT CMAKE_TOOLCHAIN_FILE)
+        set(CMAKE_TOOLCHAIN_FILE "${CMAKE_CURRENT_LIST_DIR}/knulli-toolchain.cmake" CACHE FILEPATH "")
+    endif ()
+    set(PLATFORM_DESKTOP ON CACHE BOOL "Borealis desktop platform (Linux)" FORCE)
+    set(USE_SDL3 OFF CACHE BOOL "SDL3 window, input and audio" FORCE)
+    set(USE_SDL2 ON CACHE BOOL "Knulli's SDL2" FORCE)
+    set(SDL2_DIR "${NXNOW_MOBILE_DEPS}/lib/cmake/SDL2" CACHE PATH "Written by build-deps-knulli.sh")
+    # Resources embedded as on phones (Borealis's desktop platform would read
+    # them from a folder), with the generator built for this computer.
+    set(USE_LIBROMFS ON)
+    if (NOT EXISTS "${LIBROMFS_PREBUILT_GENERATOR}")
+        message(FATAL_ERROR "Pass -DLIBROMFS_PREBUILT_GENERATOR=<libromfs-generator built for this computer>")
+    endif ()
+else ()
+    set(USE_SDL3 ON CACHE BOOL "SDL3 window, input and audio" FORCE)
+endif ()
 set(USE_GLES3 ON CACHE BOOL "OpenGL ES 3.0" FORCE)
-set(USE_SDL3 ON CACHE BOOL "SDL3 window, input and audio" FORCE)
 set(BRLS_UNITY_BUILD OFF CACHE BOOL "Disable Borealis unity builds")
 
 include("${BOREALIS_LIBRARY}/cmake/toolchain.cmake")

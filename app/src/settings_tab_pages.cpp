@@ -192,10 +192,13 @@ void SettingsTab::BuildTouchSections()
     }
 
     auto* keyboard = MakeSection("Virtual keyboard");
+#if !defined(PLATFORM_KNULLI)
+    // A Knulli handheld has no other keyboard: the purple one stays on.
     keyboard->addView(MakeOptionRow("Virtual keyboard",
         "The purple keyboard, to type in games with a controller or your fingers. The ABC button of the touch controller opens it, and so does Menu + View. Hold its line of text or its edge for 3 seconds to move it.",
         [this] { return draft_settings_.virtual_keyboard ? "Enabled" : "Disabled"; },
         [this](brls::View*) { return ToggleOption(&StreamSettings::virtual_keyboard); }));
+#endif
     keyboard->addView(MakeOptionRow("Keyboard button",
         "The ABC button beside the controller button. Hidden, Menu + View still opens the keyboard.",
         [this] { return draft_settings_.keyboard_button ? "Shown" : "Hidden"; },
@@ -233,6 +236,14 @@ void SettingsTab::BuildAppPage()
         }));
     about->addView(MakeActionRow("Check for updates", "Check the latest NxNow release on GitHub.", "GitHub",
         [this](brls::View* view) { return CheckForUpdates(view); }));
+#if defined(PLATFORM_KNULLI)
+    // A port has no system button that closes it: back to Knulli's menu.
+    about->addView(MakeActionRow("Quit NxNow", "Close NxNow and return to Knulli.", "Quit",
+        [](brls::View*) {
+            brls::Application::quit();
+            return true;
+        }));
+#endif
     content_container_->addView(about);
 }
 

@@ -5,7 +5,7 @@
 #ifdef __SWITCH__
 #include <switch.h>
 #endif
-#ifdef NXNOW_MOBILE
+#if defined(NXNOW_MOBILE) && !defined(PLATFORM_KNULLI)
 #include <SDL3/SDL_locale.h>
 #include <SDL3/SDL_stdinc.h>
 #endif
@@ -66,6 +66,7 @@ const Dictionary& DictionaryFor(const std::string& code)
             {"Show", "Показать"}, {"Hide", "Скрыть"}, {"Reset", "Сбросить"}, {"Done", "Готово"},
             // The purple keyboard during a game.
             {"Space", "Пробел"}, {"Send", "Ввод"}, {"Type", "Ввести"}, {"Delete", "Стереть"}, {"Shift", "Shift"},
+            {"Quit NxNow", "Выйти из NxNow"}, {"Close NxNow and return to Knulli.", "Закрыть NxNow и вернуться в Knulli."}, {"Quit", "Выйти"},
             {"D-pad as left stick", "Крестовина как левый стик"},
             {"For a controller without sticks: in a game, the D-pad moves the left stick. The menus and the purple keyboard keep the D-pad. Applied to the next game launch.",
              "Для геймпада без стиков: в игре крестовина двигает левый стик. Меню и фиолетовая клавиатура сохраняют крестовину. Применяется при следующем запуске игры."},
@@ -192,6 +193,7 @@ const Dictionary& DictionaryFor(const std::string& code)
             {"Show", "Показати"}, {"Hide", "Сховати"}, {"Reset", "Скинути"}, {"Done", "Готово"},
             // The purple keyboard during a game.
             {"Space", "Пробіл"}, {"Send", "Ввід"}, {"Type", "Ввести"}, {"Delete", "Стерти"}, {"Shift", "Shift"},
+            {"Quit NxNow", "Вийти з NxNow"}, {"Close NxNow and return to Knulli.", "Закрити NxNow і повернутися до Knulli."}, {"Quit", "Вийти"},
             {"D-pad as left stick", "Хрестовина як лівий стік"},
             {"For a controller without sticks: in a game, the D-pad moves the left stick. The menus and the purple keyboard keep the D-pad. Applied to the next game launch.",
              "Для геймпада без стіків: у грі хрестовина рухає лівий стік. Меню й фіолетова клавіатура зберігають хрестовину. Застосовується під час наступного запуску гри."},
@@ -283,6 +285,7 @@ const Dictionary& DictionaryFor(const std::string& code)
             {"Show", "Mostrar"}, {"Hide", "Ocultar"}, {"Reset", "Restablecer"}, {"Done", "Listo"},
             // The purple keyboard during a game.
             {"Space", "Espacio"}, {"Send", "Aceptar"}, {"Type", "Escribir"}, {"Delete", "Borrar"}, {"Shift", "Mayús"},
+            {"Quit NxNow", "Salir de NxNow"}, {"Close NxNow and return to Knulli.", "Cierra NxNow y vuelve a Knulli."}, {"Quit", "Salir"},
             {"D-pad as left stick", "Cruceta como stick izquierdo"},
             {"For a controller without sticks: in a game, the D-pad moves the left stick. The menus and the purple keyboard keep the D-pad. Applied to the next game launch.",
              "Para un mando sin sticks: en un juego, la cruceta mueve el stick izquierdo. Los menús y el teclado morado conservan la cruceta. Se aplica al próximo inicio de un juego."},
@@ -368,6 +371,7 @@ const Dictionary& DictionaryFor(const std::string& code)
             {"Show", "Mostra"}, {"Hide", "Nascondi"}, {"Reset", "Ripristina"}, {"Done", "Fine"},
             // The purple keyboard during a game.
             {"Space", "Spazio"}, {"Send", "Conferma"}, {"Type", "Digita"}, {"Delete", "Cancella"}, {"Shift", "Maiusc"},
+            {"Quit NxNow", "Esci da NxNow"}, {"Close NxNow and return to Knulli.", "Chiude NxNow e torna a Knulli."}, {"Quit", "Esci"},
             {"D-pad as left stick", "Croce direzionale come levetta sinistra"},
             {"For a controller without sticks: in a game, the D-pad moves the left stick. The menus and the purple keyboard keep the D-pad. Applied to the next game launch.",
              "Per un controller senza levette: nel gioco la croce direzionale muove la levetta sinistra. I menu e la tastiera viola mantengono la croce direzionale. Si applica al prossimo avvio di un gioco."},
@@ -471,6 +475,7 @@ const Dictionary& DictionaryFor(const std::string& code)
             {"Show", "Afficher"}, {"Reset", "Réinitialiser"}, {"Done", "Terminé"}, {"Size", "Taille"},
             // The purple keyboard during a game.
             {"Space", "Espace"}, {"Send", "Valider"}, {"Type", "Saisir"}, {"Delete", "Effacer"}, {"Shift", "Maj"},
+            {"Quit NxNow", "Quitter NxNow"}, {"Close NxNow and return to Knulli.", "Ferme NxNow et revient à Knulli."}, {"Quit", "Quitter"},
             {"D-pad as left stick", "Croix comme stick gauche"},
             {"For a controller without sticks: in a game, the D-pad moves the left stick. The menus and the purple keyboard keep the D-pad. Applied to the next game launch.",
              "Pour une manette sans stick : en jeu, la croix déplace le stick gauche. Les menus et le clavier violet gardent la croix. Appliqué au prochain lancement de jeu."},
@@ -1070,6 +1075,7 @@ const Dictionary& DictionaryFor(const std::string& code)
             {"Show", "Pokaż"}, {"Hide", "Ukryj"}, {"Reset", "Resetuj"}, {"Done", "Gotowe"}, {"Size", "Rozmiar"},
             // The purple keyboard during a game.
             {"Space", "Spacja"}, {"Send", "Zatwierdź"}, {"Type", "Wpisz"}, {"Delete", "Usuń"}, {"Shift", "Shift"},
+            {"Quit NxNow", "Zamknij NxNow"}, {"Close NxNow and return to Knulli.", "Zamyka NxNow i wraca do Knulli."}, {"Quit", "Zamknij"},
             {"D-pad as left stick", "Krzyżak jako lewa gałka"},
             {"For a controller without sticks: in a game, the D-pad moves the left stick. The menus and the purple keyboard keep the D-pad. Applied to the next game launch.",
              "Dla kontrolera bez gałek: w grze krzyżak porusza lewą gałką. Menu i fioletowa klawiatura zachowują krzyżak. Zmiana obowiązuje od następnego uruchomienia gry."},
@@ -1150,6 +1156,7 @@ const Dictionary& DictionaryFor(const std::string& code)
             {"Show", "显示"}, {"Hide", "隐藏"}, {"Reset", "重置"}, {"Done", "完成"}, {"Size", "大小"},
             // The purple keyboard during a game.
             {"Space", "空格"}, {"Send", "确定"}, {"Type", "输入"}, {"Delete", "删除"}, {"Shift", "大写"},
+            {"Quit NxNow", "退出 NxNow"}, {"Close NxNow and return to Knulli.", "关闭 NxNow 并返回 Knulli。"}, {"Quit", "退出"},
             {"D-pad as left stick", "方向键作为左摇杆"},
             {"For a controller without sticks: in a game, the D-pad moves the left stick. The menus and the purple keyboard keep the D-pad. Applied to the next game launch.",
              "适用于没有摇杆的手柄：在游戏中，方向键控制左摇杆。菜单和紫色键盘仍使用方向键。下次启动游戏时生效。"},
@@ -1249,7 +1256,7 @@ const std::string& SystemInterfaceLanguage()
             }
         }
 #else
-#ifdef NXNOW_MOBILE
+#if defined(NXNOW_MOBILE) && !defined(PLATFORM_KNULLI)
         // Phones, tablets and TVs set no LANG: the system's first language.
         int count = 0;
         if (SDL_Locale** locales = SDL_GetPreferredLocales(&count))

@@ -2,9 +2,12 @@ cmake_minimum_required(VERSION 3.18)
 
 # -DPLATFORM_IOS=ON or -DPLATFORM_ANDROID=ON builds the phone and tablet
 # versions (cmake/mobile.cmake): Borealis on SDL3 and OpenGL ES.
+# -DPLATFORM_KNULLI=ON builds the Knulli version (Anbernic H700 handhelds):
+# the same code on the handheld's own SDL2 and OpenGL ES (scripts/knulli).
 option(PLATFORM_IOS "Build for iPhone and iPad" OFF)
 option(PLATFORM_ANDROID "Build for Android" OFF)
-if (PLATFORM_IOS OR PLATFORM_ANDROID)
+option(PLATFORM_KNULLI "Build for Knulli (64-bit ARM Linux handhelds)" OFF)
+if (PLATFORM_IOS OR PLATFORM_ANDROID OR PLATFORM_KNULLI)
     set(NXNOW_MOBILE ON)
     include("${CMAKE_CURRENT_LIST_DIR}/cmake/mobile-toolchain.cmake")
 else ()

@@ -20,6 +20,14 @@
 - On Android and Google TV, a Bluetooth pad with only a D-pad (Super Nintendo style) was taken for a TV remote: its Select went back instead of reaching the shortcuts. It is now a real controller. A remote stays a remote: it has no X, Y, LB or RB.
 - **Settings › Advanced options › D-pad as left stick** (off by default): in a game, the D-pad moves the left stick, for every controller, on every device. The menus and the purple keyboard keep the D-pad.
 
+**New: NxNow for Knulli (experimental)**
+
+- Anbernic handhelds with the Allwinner H700 chip running **Knulli** (RG35XX Plus, H and SP, RG34XX, RG40XX H/V, RG CubeXX, RG28XX…) get their own build: **NxNow-Knulli.zip**, a port for the **Ports** list, with its picture and description.
+- **It has not been tested on a handheld yet.** Your feedback is welcome in the issues, with the `nxnow/log.txt` file of the port.
+- Everything of v0.2k is there: the purple keyboard (the only keyboard on the handheld), the **Start + Select** shortcuts, **D-pad as left stick**, the network bars and the 8 languages.
+- The H700 decodes the video with its processor: the stream starts in the **Safe** profile (720p, 30 FPS, 8 Mbit/s). 5 GHz Wi-Fi is recommended.
+- **Settings › Quit NxNow** returns to Knulli.
+
 **The purple keyboard in the menus**
 
 - The searches of the library and the catalog open the purple keyboard, for the controller or your fingers, as in LunaONE and LunaNX.
@@ -83,9 +91,15 @@ The same file holds the 64-bit and the 32-bit version: Android installs the righ
 2. Install it with **AltStore** or **Sideloadly**, which sign it with your own Apple ID. With a free Apple ID, refresh it every 7 days.
 3. Your account and settings are kept when you install over v0.2j.
 
+**Knulli: Anbernic H700 handhelds (experimental, untested)**
+
+1. Download **NxNow-Knulli.zip** below.
+2. Unzip it into the **ports** folder of your Knulli card (**/userdata/roms/ports**, or **\\\\KNULLI\\share\\roms\\ports** over the network): you get **NxNow.sh**, **nxnow** and **images**. Or copy the zip into PortMaster's **autoinstall** folder and start PortMaster.
+3. In Knulli, open **Game settings › Update gamelists**, then start **NxNow** from **Ports**. Its picture and description are added the first time it starts. Your account and settings stay in **/userdata/system/.config/nxnow** when you update.
+
 **Release name: v0.2k. The application identifies this release as 0.2.10 on every device.**
 
-The matching application source is available from this release's source-code downloads (tag v0.2.10). The FFmpeg source archive of the Switch NROs is attached below; the FFmpeg sources of the iPhone, iPad and Android versions are in the source code (`third_party/mobile/`). Every version now includes the purple keyboard of LunaONE, and the iPhone, iPad and Android versions its touch controller; all are distributed under GPL-3.0 (see NOTICE.md).
+The matching application source is available from this release's source-code downloads (tag v0.2.10). The FFmpeg source archive of the Switch NROs is attached below; the FFmpeg sources of the iPhone, iPad, Android and Knulli versions are in the source code (`third_party/mobile/`). Every version now includes the purple keyboard of LunaONE, and the iPhone, iPad and Android versions its touch controller; all are distributed under GPL-3.0 (see NOTICE.md).
 
 Thank you for your feedback. Have fun!
 
@@ -100,4 +114,5 @@ SHA-256:
 7d5952e763ab33b60ae7edee296d43f6888b5ac5db1c75d376ba12d227d8193a  NxNow-Android.apk
 c1571b7e2714466aa0592a7044e6e0010792396d8246a4112542a3a5fbebc687  NxNow.nro
 4e2ebaa0c2a3c530288497bad6b76b9586f61019dd32a14924e443d5b9ce971b  NxNow-Switch2.nro
+2a8d3d36c054f47fe799bc07e639c640e6405adb38084687d5871c3347875663  NxNow-Knulli.zip
 ```

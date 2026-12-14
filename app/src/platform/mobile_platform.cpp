@@ -1,4 +1,4 @@
-#if defined(NXNOW_MOBILE)
+#if defined(NXNOW_MOBILE) && !defined(PLATFORM_KNULLI)
 
 #include "mobile_platform.hpp"
 

@@ -130,6 +130,14 @@ For a controller without sticks (a Super Nintendo style pad), turn on **Settings
 
 ---
 
+## 11. Does NxNow run on Knulli (Anbernic handhelds)?
+
+Yes, as an experimental port: **NxNow-Knulli.zip**, for Anbernic handhelds with the H700 chip (RG35XX Plus, H and SP, RG34XX, RG40XX H/V, RG CubeXX, RG28XX…). Unzip it into `/userdata/roms/ports`, then **Game settings › Update gamelists**: NxNow appears in **Ports** with its picture and description.
+
+It has not been tested on a handheld yet. The H700 decodes the video with its processor, so keep the **Safe** profile (720p, 30 FPS) and a 5 GHz Wi-Fi network. If NxNow doesn't start or stays black, open an issue with the `ports/nxnow/log.txt` file.
+
+---
+
 ## Need Help or Have Questions?
 
 If you encounter any issues, have questions, or would like to suggest improvements, feel free to reach out through the [GitHub repository](https://github.com/kazar-root/NxNow/issues).

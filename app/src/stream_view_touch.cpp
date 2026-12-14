@@ -13,7 +13,17 @@
 #include "ui_theme.hpp"
 
 #include <borealis/platforms/sdl/sdl_platform.hpp>
+#if defined(NXNOW_SDL2)
+// Knulli's SDL2, which names the touch events differently (no touchscreen
+// there: none arrives; SDL2 has no cancelled finger).
+#include <SDL2/SDL.h>
+#define SDL_EVENT_FINGER_DOWN SDL_FINGERDOWN
+#define SDL_EVENT_FINGER_MOTION SDL_FINGERMOTION
+#define SDL_EVENT_FINGER_UP SDL_FINGERUP
+#define SDL_EVENT_FINGER_CANCELED SDL_LASTEVENT
+#else
 #include <SDL3/SDL.h>
+#endif
 
 #include <algorithm>
 #include <cmath>
@@ -130,7 +140,11 @@ void StreamView::HandleMobileEvent(SDL_Event* event)
     case SDL_EVENT_FINGER_CANCELED:
     {
         // The same identifier Borealis gives the finger in its touch states.
+#if defined(NXNOW_SDL2)
+        const int finger = static_cast<int>(event->tfinger.fingerId);
+#else
         const int finger = static_cast<int>(event->tfinger.fingerID);
+#endif
         float x = 0, y = 0;
         nxnow::mobile::FingerToInterface(event->tfinger.x, event->tfinger.y, x, y);
         x -= touch_origin_x_;
@@ -426,7 +440,11 @@ void StreamView::ReadMobileKeyboard()
 {
     // SDL's scancodes are the USB HID usages the Switch's keyboard reports.
     int count = 0;
+#if defined(NXNOW_SDL2)
+    const Uint8* keys = SDL_GetKeyboardState(&count);
+#else
     const bool* keys = SDL_GetKeyboardState(&count);
+#endif
     physical_keys_.reset();
     if (!keys)
         return;

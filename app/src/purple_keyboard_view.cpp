@@ -391,7 +391,10 @@ class PurpleKeyboardView final : public brls::Box
 
 bool PurpleKeyboardEnabled()
 {
-#if defined(NXNOW_MOBILE)
+#if defined(PLATFORM_KNULLI)
+    // A Knulli handheld has no system keyboard: the purple one is the only one.
+    return true;
+#elif defined(NXNOW_MOBILE)
     return LoadStreamSettings().virtual_keyboard;
 #else
     return true;

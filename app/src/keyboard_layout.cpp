@@ -4,7 +4,7 @@
 #ifdef __SWITCH__
 #include <switch.h>
 #endif
-#ifdef NXNOW_MOBILE
+#if defined(NXNOW_MOBILE) && !defined(PLATFORM_KNULLI)
 #include <SDL3/SDL_locale.h>
 #include <SDL3/SDL_stdinc.h>
 #include <string>
@@ -47,7 +47,7 @@ KeyboardLayout SystemKeyboardLayout()
             u64 code = 0; const auto result = setGetSystemLanguage(&code); setExit();
             if (R_SUCCEEDED(result)) { char locale[9] {}; std::memcpy(locale, &code, sizeof(code)); return KeyboardLayoutForLocale(locale); }
         }
-#elif defined(NXNOW_MOBILE)
+#elif defined(NXNOW_MOBILE) && !defined(PLATFORM_KNULLI)
         // iOS and Android set no LANG: the phone's first language decides,
         // as it does the interface's (fr-FR: AZERTY).
         int count = 0;

@@ -8,12 +8,23 @@ namespace nxnow
 
 struct StreamSettings
 {
+#if defined(PLATFORM_KNULLI)
+    // A Knulli handheld decodes in software on its four small cores: the
+    // "Safe" preset (720p, 30 FPS) by default.
+    std::string preset_id = "safe";
+    std::string label     = "Safe";
+    int width             = 1280;
+    int height            = 720;
+    int fps               = 30;
+    int bitrate_kbps      = 8000;
+#else
     std::string preset_id = "balanced";
     std::string label     = "Balanced";
     int width             = 1280;
     int height            = 720;
     int fps               = 60;
     int bitrate_kbps      = 12000;
+#endif
 #if defined(PLATFORM_IOS)
     // AV1, H265 or H264: the device falls back to the next one it decodes
     // with its video chip (see video_codec_choice.hpp).
