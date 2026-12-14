@@ -84,6 +84,10 @@ void SettingsTab::BuildPreferencesPage()
         [this] { return draft_settings_.controller_layout == "Switch" ? "Switch mapping" : "Xbox mapping"; },
         [this](brls::View* view) { return ToggleControllerLayout(view); }));
 #endif
+    controls->addView(MakeOptionRow("D-pad as left stick",
+        "For a controller without sticks: in a game, the D-pad moves the left stick. The menus and the purple keyboard keep the D-pad. Applied to the next game launch.",
+        [this] { return draft_settings_.dpad_left_stick ? "Enabled" : "Disabled"; },
+        [this](brls::View*) { return ToggleOption(&StreamSettings::dpad_left_stick); }));
     controls->addView(MakeOptionRow("Mouse speed",
         "Adjust left-stick mouse speed. L3 + R3 switches between mouse and gamepad in every game.",
         [this] { return std::to_string(draft_settings_.mouse_speed_percent) + " %"; },
@@ -108,9 +112,9 @@ void SettingsTab::BuildPreferencesPage()
         [this](brls::View* view) { return ToggleMicrophone(view); }));
     controls->addView(MakeOptionRow("Stream stats overlay",
 #if defined(NXNOW_MOBILE)
-        "Show FPS, bitrate, latency and battery level. Press View + Menu during play to toggle these stats.",
+        "Show FPS, bitrate, latency and battery level. Press LB + RB + View during play to toggle these stats.",
 #else
-        "Show FPS, bitrate, latency and battery level. Press Plus + Minus during play to toggle these stats.",
+        "Show FPS, bitrate, latency and battery level. Press L + R + Minus during play to toggle these stats.",
 #endif
         [this] { return draft_settings_.stats_overlay_enabled ? "Enabled" : "Disabled"; },
         [this](brls::View* view) { return ToggleStatsOverlay(view); }));
@@ -122,7 +126,7 @@ void SettingsTab::BuildPreferencesPage()
 #if defined(NXNOW_MOBILE)
     BuildTouchSections();
 #else
-    // The purple keyboard (R3 + ZR in a game).
+    // The purple keyboard (+ and - in a game).
     auto* keyboard = MakeSection("Virtual keyboard");
     keyboard->addView(MakeOptionRow("Keyboard size",
         "The size of the purple keyboard over the game. Smaller, more of the game shows above it.",
@@ -145,7 +149,7 @@ void SettingsTab::BuildPreferencesPage()
 #if defined(NXNOW_MOBILE)
 void SettingsTab::BuildTouchSections()
 {
-    // A TV has neither a notch nor a touchscreen; its keyboard stays (ZR + R3).
+    // A TV has neither a notch nor a touchscreen; its keyboard stays (Menu + View).
     const bool television = mobile::IsTelevision();
     if (!television) {
     auto* screen = MakeSection("Screen");
@@ -189,11 +193,11 @@ void SettingsTab::BuildTouchSections()
 
     auto* keyboard = MakeSection("Virtual keyboard");
     keyboard->addView(MakeOptionRow("Virtual keyboard",
-        "The purple keyboard, to type in games with a controller or your fingers. The ABC button of the touch controller opens it, and so does RT + R3. Hold its line of text or its edge for 3 seconds to move it.",
+        "The purple keyboard, to type in games with a controller or your fingers. The ABC button of the touch controller opens it, and so does Menu + View. Hold its line of text or its edge for 3 seconds to move it.",
         [this] { return draft_settings_.virtual_keyboard ? "Enabled" : "Disabled"; },
         [this](brls::View*) { return ToggleOption(&StreamSettings::virtual_keyboard); }));
     keyboard->addView(MakeOptionRow("Keyboard button",
-        "The ABC button beside the controller button. Hidden, RT + R3 still opens the keyboard.",
+        "The ABC button beside the controller button. Hidden, Menu + View still opens the keyboard.",
         [this] { return draft_settings_.keyboard_button ? "Shown" : "Hidden"; },
         [this](brls::View*) { return ToggleOption(&StreamSettings::keyboard_button); }));
     keyboard->addView(MakeOptionRow("Keyboard size",

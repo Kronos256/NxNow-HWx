@@ -15,21 +15,22 @@ struct Frame
     bool view_tap = false;
     bool menu_tap = false;
     bool toggle_stats = false;
+    bool toggle_keyboard = false;
 };
 
-// One frame of StreamView: the stats chord, then the replay.
+// One frame of StreamView: the shortcuts, then the replay.
 struct Stream
 {
     StreamShortcutChord chord;
     ShortcutTapReplay replay;
     std::int64_t now = 1000;
 
-    Frame Step(bool view, bool menu, bool other_owner = false)
+    Frame Step(bool view, bool menu, bool other_owner = false, bool bumpers = false)
     {
-        const auto shortcut = chord.Update(view, menu, false, false, true, now);
-        const auto taps = replay.Update(view, menu, view && menu, shortcut.capture && !other_owner);
+        const auto shortcut = chord.Update(view, menu, bumpers, bumpers, false, true, true, now);
+        const auto taps = replay.Update(view, menu, shortcut.chord, shortcut.capture && !other_owner);
         now += 16;
-        return {taps.view, taps.menu, shortcut.toggle_stats};
+        return {taps.view, taps.menu, shortcut.toggle_stats, shortcut.toggle_keyboard};
     }
 };
 
@@ -40,7 +41,7 @@ void QuickTapIsReplayed()
     for (int frame = 0; frame < 4; ++frame)
         assert(!stream.Step(true, false).view_tap);
     const auto release = stream.Step(false, false);
-    assert(release.view_tap && !release.menu_tap && !release.toggle_stats);
+    assert(release.view_tap && !release.menu_tap && !release.toggle_stats && !release.toggle_keyboard);
     assert(!stream.Step(false, false).view_tap);
 
     for (int frame = 0; frame < 3; ++frame)
@@ -58,7 +59,7 @@ void LongPressIsNotReplayed()
     assert(!stream.Step(false, false).view_tap);
 }
 
-// View + Menu toggle the stats and are no tap, whichever lifts first.
+// View + Menu open the keyboard and are no tap, whichever lifts first.
 void ChordIsNotReplayed()
 {
     Stream stream;
@@ -67,7 +68,18 @@ void ChordIsNotReplayed()
     const auto menu_up = stream.Step(true, false);
     assert(!menu_up.view_tap && !menu_up.menu_tap);
     const auto both_up = stream.Step(false, false);
-    assert(!both_up.view_tap && !both_up.menu_tap && both_up.toggle_stats);
+    assert(!both_up.view_tap && !both_up.menu_tap && both_up.toggle_keyboard && !both_up.toggle_stats);
+}
+
+// LB + RB + View toggle the stats: View, held back, is no tap either.
+void StatsChordIsNotReplayed()
+{
+    Stream stream;
+    assert(!stream.Step(false, false, false, true).view_tap);
+    for (int frame = 0; frame < 3; ++frame)
+        assert(!stream.Step(true, false, false, true).view_tap);
+    const auto view_up = stream.Step(false, false, false, true);
+    assert(!view_up.view_tap && view_up.toggle_stats);
 }
 
 // A press taken by something else (the keyboard, the Battle.net intro) is
@@ -92,5 +104,6 @@ int main()
     QuickTapIsReplayed();
     LongPressIsNotReplayed();
     ChordIsNotReplayed();
+    StatsChordIsNotReplayed();
     OtherOwnerIsRespected();
 }

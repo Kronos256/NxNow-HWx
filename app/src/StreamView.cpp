@@ -76,6 +76,7 @@ StreamView::StreamView(
     pending_keyboard_ = pending_keyboard ? std::move(pending_keyboard) :
         std::make_shared<nxnow::input::DeferredKeyboardInput>();
     mouse_speed_percent_ = stream_settings.mouse_speed_percent;
+    dpad_left_stick_ = stream_settings.dpad_left_stick;
     keyboard_layout_ = stream_settings.keyboard_layout == "auto" ? nxnow::input::SystemKeyboardLayout() :
         nxnow::input::KeyboardLayoutForCloudCode(stream_settings.keyboard_layout);
     physical_keyboard_delivery_ = nxnow::input::PhysicalKeyboardDelivery(keyboard_layout_);
@@ -93,8 +94,6 @@ StreamView::StreamView(
     controller_layout_ = nxnow::input::ControllerLayoutForGame(game_title_, stream_settings.controller_layout);
     LoadGameKeyboardLook(stream_settings);
 #if defined(NXNOW_MOBILE)
-    // View and Menu (Select and Start) held 4 seconds end the session.
-    stream_shortcut_chord_.SetExitHoldMs(4000);
     nxnow::mobile::SetStreamWifiLock(true);
 #endif
     intro_shortcuts_enabled_ = nxnow::input::IsBattleNetStore(launch_store) || is_wow_session_;
@@ -314,10 +313,17 @@ void StreamView::draw(NVGcontext* vg, float x, float y, float width, float heigh
         const bool plus_down_for_overlay = state.buttons[brls::BUTTON_START];
         const auto chord_now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
             input_now.time_since_epoch()).count();
-        const bool stream_shortcuts_allowed = input_focused_ && !native_keyboard_owns_input && !keyboard_release_guard_;
+        const bool can_open_keyboard = input_focused_ && !native_keyboard_owns_input && !keyboard_visible_ &&
+            !stream_overlay_visible_ && !nte_owned_input && !keyboard_release_guard_ &&
+            stream_end_reason_ == nxnow::StreamEndReason::None;
+        // Start + Select (Menu + View, + and −): the keyboard, opened or
+        // closed, or held 5 seconds, the end of the session. LB + RB + Select
+        // (L + R + −): the statistics. The keyboard open still hears them.
+        const bool shortcut_buttons = input_focused_ && !keyboard_release_guard_;
         const auto shortcut = stream_shortcut_chord_.Update(
-            stream_shortcuts_allowed && minus_down, stream_shortcuts_allowed && plus_down_for_overlay,
-            stream_shortcuts_allowed && state.buttons[brls::BUTTON_LT], stream_shortcuts_allowed && state.buttons[brls::BUTTON_RT],
+            shortcut_buttons && minus_down, shortcut_buttons && plus_down_for_overlay,
+            shortcut_buttons && state.buttons[brls::BUTTON_LB], shortcut_buttons && state.buttons[brls::BUTTON_RB],
+            keyboard_visible_, keyboard_visible_ || can_open_keyboard,
             input_focused_ && !keyboard_visible_ && !nte_owned_input &&
                 !keyboard_release_guard_ &&
                 stream_end_reason_ == nxnow::StreamEndReason::None,
@@ -355,8 +361,7 @@ void StreamView::draw(NVGcontext* vg, float x, float y, float width, float heigh
             stream_overlay_b_was_down_ = false;
         }
 
-        if (keyboard_close_chord_.Update(state.buttons[brls::BUTTON_RSB], state.buttons[brls::BUTTON_RT],
-                keyboard_visible_))
+        if (shortcut.toggle_keyboard && keyboard_visible_)
             HideInlineKeyboard(false);
         // The purple keyboard types with the controllers while it is open
         // (and, on the Switch, with a finger on the touchscreen).
@@ -366,29 +371,18 @@ void StreamView::draw(NVGcontext* vg, float x, float y, float width, float heigh
         if (keyboard_visible_)
             UpdateGameKeyboardTouches(input_now);
 #endif
-        const bool can_open_keyboard = input_focused_ && !native_keyboard_owns_input && !keyboard_visible_ &&
-            !stream_overlay_visible_ && !nte_owned_input && !keyboard_release_guard_ &&
-            stream_end_reason_ == nxnow::StreamEndReason::None;
         const auto keyboard_open = keyboard_open_chord_.Update(
             minus_down, state.buttons[brls::BUTTON_RT], state.buttons[brls::BUTTON_Y],
             !is_wow_session_ && can_open_keyboard && !plus_down_for_overlay && !state.buttons[brls::BUTTON_LT]);
-        bool wow_other_button = false;
-        for (int button = 0; button < brls::_BUTTON_MAX; ++button)
-            if (button != brls::BUTTON_RSB && button != brls::BUTTON_RT && state.buttons[button])
-                wow_other_button = true;
-        const auto chat_open = wow_chat_chord_.Update(
-            state.buttons[brls::BUTTON_RSB], state.buttons[brls::BUTTON_RT],
-            can_open_keyboard && !wow_other_button);
-        if (chat_open.tap_r3 && !launcher_mouse_.mouse_mode())
-            wow_r3_until_ = input_now + std::chrono::milliseconds(120);
         bool keyboard_owned_input = !input_focused_ || native_keyboard_owns_input || keyboard_visible_ || stream_overlay_visible_ ||
-            nte_owned_input || keyboard_open.capture || chat_open.capture ||
+            nte_owned_input || keyboard_open.capture ||
             stream_end_reason_ != nxnow::StreamEndReason::None;
         if (keyboard_open.open) {
             OpenInlineKeyboard(state);
             keyboard_owned_input = keyboard_owned_input || keyboard_visible_;
         }
-        if (chat_open.open) {
+        // In World of Warcraft, the chat opens with it.
+        if (shortcut.toggle_keyboard && can_open_keyboard) {
             if (nxnow::input::UseWowChatKeyboard(is_wow_session_, launcher_mouse_.mouse_mode()))
                 OpenWowChatKeyboard(state);
             else
@@ -470,7 +464,7 @@ void StreamView::draw(NVGcontext* vg, float x, float y, float width, float heigh
         if (!keyboard_owned_input && !mouse.capture && !launcher_release_pending)
             ObserveControllerSystemButtons(input_now);
 #ifdef NXNOW_MOBILE
-        ReplayShortcutTaps(minus_down && plus_down_for_overlay, chord_holds_back,
+        ReplayShortcutTaps(shortcut.chord, chord_holds_back,
             !keyboard_owned_input && !mouse.capture && !launcher_release_pending, input_now);
 #endif
 

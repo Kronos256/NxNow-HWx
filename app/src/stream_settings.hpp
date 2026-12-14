@@ -38,6 +38,9 @@ struct StreamSettings
     std::string game_language = "Auto";
     bool persist_game_settings = true;
     std::string controller_layout = "Switch";
+    // For a controller without sticks: the game gets the D-pad as its left
+    // stick (input/dpad_left_stick.hpp).
+    bool dpad_left_stick = false;
     std::string stream_mode = "Optimal";
     std::string image_quality_mode = "Adaptive";
     std::string interface_language = "auto";

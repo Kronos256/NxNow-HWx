@@ -369,6 +369,7 @@ StreamSettings LoadStreamSettings()
         settings.bitrate_kbps = quality.bitrate_kbps;
     }
 #endif
+    settings.dpad_left_stick = JsonBool(root.get(), "dpad_left_stick", settings.dpad_left_stick);
     settings.touch_controls = JsonBool(root.get(), "touch_controls", settings.touch_controls);
     settings.virtual_keyboard = JsonBool(root.get(), "virtual_keyboard", settings.virtual_keyboard);
     settings.keyboard_button = JsonBool(root.get(), "keyboard_button", settings.keyboard_button);
@@ -439,6 +440,7 @@ bool SaveStreamSettings(const StreamSettings& settings)
     json_object_set_new(root.get(), "video_codec_version", json_integer(1));
 #endif
 #endif
+    json_object_set_new(root.get(), "dpad_left_stick", json_boolean(clean.dpad_left_stick));
     json_object_set_new(root.get(), "touch_controls", json_boolean(clean.touch_controls));
     json_object_set_new(root.get(), "virtual_keyboard", json_boolean(clean.virtual_keyboard));
     json_object_set_new(root.get(), "keyboard_button", json_boolean(clean.keyboard_button));

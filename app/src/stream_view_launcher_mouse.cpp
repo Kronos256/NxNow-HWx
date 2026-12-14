@@ -111,12 +111,21 @@ void StreamView::DrawLauncherInputHint(
     if (!launcher_mouse_.available() || keyboard_visible_ || stream_overlay_visible_ ||
         !launcher_hint_.Visible(now))
         return;
+#ifdef NXNOW_MOBILE
+#define NXNOW_KEYBOARD_CHORD "Menu + View"
+#define NXNOW_ESCAPE_KEY "View"
+#else
+#define NXNOW_KEYBOARD_CHORD "+ and -"
+#define NXNOW_ESCAPE_KEY "Minus"
+#endif
     const char* key = launcher_mouse_.mouse_mode()
         ? "Mouse: left stick | ZR = left click | ZL = right click | L3 + R3 = gamepad"
         : is_wow_session_
-            ? "WoW: A/B and X/Y swapped | ZR + R3 = chat | L3 + R3 = mouse"
-            : "Gamepad mode | L3 + R3 = mouse | R3 + ZR = keyboard";
-    const char* extra_key = "D-pad = keyboard arrows | Minus = Escape | R3 + ZR = keyboard | USB: automatic";
+            ? "WoW | " NXNOW_KEYBOARD_CHORD " = chat | L3 + R3 = mouse"
+            : "Gamepad mode | L3 + R3 = mouse | " NXNOW_KEYBOARD_CHORD " = keyboard";
+    const char* extra_key = "D-pad = keyboard arrows | " NXNOW_ESCAPE_KEY " = Escape | " NXNOW_KEYBOARD_CHORD " = keyboard | USB: automatic";
+#undef NXNOW_KEYBOARD_CHORD
+#undef NXNOW_ESCAPE_KEY
 #ifdef NXNOW_MOBILE
     // Played on the touchscreen: its own buttons, under the names they carry.
     if (touch_pad_drawn_ && !touch_controller_in_hand_)
@@ -134,7 +143,7 @@ void StreamView::DrawLauncherInputHint(
         else
         {
             key = "Controller | Mouse or Touch: to click in launchers | ABC = keyboard";
-            extra_key = "Hold View + Menu to leave the game";
+            extra_key = "Hold Menu + View 5 s to leave the game";
         }
     }
 #endif

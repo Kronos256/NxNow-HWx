@@ -1,6 +1,7 @@
 #include "localization.hpp"
 #include "StreamView.hpp"
 #include "controller_layout.hpp"
+#include "input/dpad_left_stick.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -24,6 +25,21 @@ void ApplyRadialDeadzone(float& x, float& y)
     const float scale = normalized / magnitude;
     x *= scale;
     y *= scale;
+}
+
+// The game gets the D-pad as the left stick, and no D-pad.
+void ApplyDpadAsLeftStick(brls::ControllerState& state)
+{
+    const auto stick = nxnow::input::DpadAsLeftStick(
+        state.buttons[brls::BUTTON_UP], state.buttons[brls::BUTTON_DOWN],
+        state.buttons[brls::BUTTON_LEFT], state.buttons[brls::BUTTON_RIGHT],
+        {state.axes[brls::LEFT_X], state.axes[brls::LEFT_Y]});
+    state.axes[brls::LEFT_X] = stick.x;
+    state.axes[brls::LEFT_Y] = stick.y;
+    state.buttons[brls::BUTTON_UP] = false;
+    state.buttons[brls::BUTTON_DOWN] = false;
+    state.buttons[brls::BUTTON_LEFT] = false;
+    state.buttons[brls::BUTTON_RIGHT] = false;
 }
 
 int16_t QuantizeAxis(float value)
@@ -113,6 +129,14 @@ void StreamView::PollControllerStates(std::chrono::steady_clock::time_point now)
         controller_connections_initialized_ = true;
     }
 
+    if (dpad_left_stick_)
+    {
+        for (std::size_t controller = 0; controller < states.size(); ++controller)
+        {
+            if (connected[controller])
+                ApplyDpadAsLeftStick(states[controller]);
+        }
+    }
     controller_connected_ = connected;
     controller_states_ = states;
     UpdateControllerNotice(now);
@@ -252,9 +276,6 @@ void StreamView::SendControllerInputs(std::chrono::steady_clock::time_point now)
         if (now < intro_start_until_ && controller == static_cast<std::size_t>(
                 std::find(controller_connected_.begin(), controller_connected_.end(), true) - controller_connected_.begin()))
             buttons |= 0x0010;
-        if (now < wow_r3_until_ && controller == static_cast<std::size_t>(
-                std::find(controller_connected_.begin(), controller_connected_.end(), true) - controller_connected_.begin()))
-            buttons |= 0x0080;
         if (state.buttons[brls::BUTTON_UP]) buttons |= 0x0001;
         if (state.buttons[brls::BUTTON_DOWN]) buttons |= 0x0002;
         if (state.buttons[brls::BUTTON_LEFT]) buttons |= 0x0004;

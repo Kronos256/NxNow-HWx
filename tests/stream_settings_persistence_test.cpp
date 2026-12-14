@@ -83,6 +83,10 @@ int main()
     Check(nxnow::LoadStreamSettings().controller_layout == "Xbox" &&
               nxnow::LoadStreamSettings().stream_mode == "Reinforced",
           "explicit Xbox and Renforcé survive restart");
+    Check(!nxnow::LoadStreamSettings().dpad_left_stick, "the D-pad stays the D-pad by default");
+    migrated.dpad_left_stick = true;
+    Check(nxnow::SaveStreamSettings(migrated) && nxnow::LoadStreamSettings().dpad_left_stick,
+          "D-pad as left stick survives restart");
     Write("", R"({"controller_layout":"Switch","controller_layout_version":1,"stream_mode":"Pushed"})");
     Check(nxnow::LoadStreamSettings().stream_mode == "Reinforced",
           "the former reliability profile migrates to Renforcé");

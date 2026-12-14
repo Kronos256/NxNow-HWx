@@ -356,8 +356,16 @@ static std::vector<std::pair<SDL_JoystickID, SDL_GameController*>> remotes;
 static bool isRemote(SDL_GameController* controller)
 {
 #if defined(ANDROID) && defined(__SDL3__)
-    return !SDL_GamepadHasAxis(controller, SDL_GAMEPAD_AXIS_LEFTX) ||
-        !SDL_GamepadHasAxis(controller, SDL_GAMEPAD_AXIS_LEFTY);
+    // A remote has no left stick, and none of a controller's X, Y, LB and RB
+    // buttons. A pad with only a D-pad (Super Nintendo style) has them: it is
+    // a controller, and its Start and Select stay Start and Select.
+    const bool stick = SDL_GamepadHasAxis(controller, SDL_GAMEPAD_AXIS_LEFTX) &&
+        SDL_GamepadHasAxis(controller, SDL_GAMEPAD_AXIS_LEFTY);
+    const bool pad_buttons = SDL_GamepadHasButton(controller, SDL_GAMEPAD_BUTTON_WEST) ||
+        SDL_GamepadHasButton(controller, SDL_GAMEPAD_BUTTON_NORTH) ||
+        SDL_GamepadHasButton(controller, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) ||
+        SDL_GamepadHasButton(controller, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
+    return !stick && !pad_buttons;
 #else
     (void)controller;
     return false;
@@ -369,7 +377,10 @@ static void readControllerState(ControllerState* state, SDL_GameController* c);
 static void addController(SDL_JoystickID jid, SDL_GameController* controller)
 {
     if (isRemote(controller))
+    {
+        Logger::info("Controller {} is a remote", jid);
         remotes.push_back({ jid, controller });
+    }
     else
         controllers.push_back({ jid, controller });
 }

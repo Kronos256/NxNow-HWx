@@ -49,7 +49,7 @@ class QueueView final : public brls::Box
     QueueDisplayState displayed_;
     bool initialized_ = false;
     std::function<void()> keyboard_;
-    input::WowChatChord keyboard_chord_;
+    input::KeyboardTapChord keyboard_chord_;
 };
 
 }

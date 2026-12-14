@@ -6,6 +6,7 @@
 #include "library_sort.hpp"
 #include "library_timetable_policy.hpp"
 #include "localization.hpp"
+#include "purple_keyboard_view.hpp"
 #include "ui_action_guard.hpp"
 #include "ui_helpers.hpp"
 #include "ui_loading_view.hpp"
@@ -155,10 +156,22 @@ void LibraryTab::BeginSearch()
 {
     const auto alive = alive_;
     const auto generation = AppState::Instance().session_generation();
-    brls::Application::getImeManager()->openForText([this, alive, generation](std::string text) {
-        if (!alive->load() || AppState::Instance().session_generation() != generation) return;
-        search_query_ = std::move(text); page_index_ = 0; selected_identity_.clear(); RebuildList();
-        brls::Application::giveFocus(getDefaultFocus());
+    const auto apply = [this, alive, generation](const std::string& text) {
+        if (!alive->load() || AppState::Instance().session_generation() != generation) return false;
+        if (text != search_query_) { search_query_ = text; page_index_ = 0; selected_identity_.clear(); RebuildList(); }
+        return true;
+    };
+    // The purple keyboard: the games filter as you type, then the first one
+    // found has the focus, to be chosen with the controller.
+    if (ui::PurpleKeyboardEnabled())
+    {
+        ui::OpenPurpleKeyboard(Tr("Search Library"), search_query_, apply, [this, apply](const std::string& text) {
+            if (apply(text)) brls::Application::giveFocus(getDefaultFocus());
+        });
+        return;
+    }
+    brls::Application::getImeManager()->openForText([this, apply](std::string text) {
+        if (apply(text)) brls::Application::giveFocus(getDefaultFocus());
     }, Tr("Search Library"), Tr("Enter a title to filter your games"), 64, search_query_);
 }
 void LibraryTab::willAppear(bool resetState)

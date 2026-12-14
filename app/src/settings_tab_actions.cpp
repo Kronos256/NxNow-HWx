@@ -616,7 +616,6 @@ bool SettingsTab::ChoosePercent(const std::string& title, std::vector<int> value
     return true;
 }
 
-#if defined(NXNOW_MOBILE)
 bool SettingsTab::ToggleOption(bool StreamSettings::*option)
 {
     draft_settings_.*option = !(draft_settings_.*option);
@@ -624,6 +623,7 @@ bool SettingsTab::ToggleOption(bool StreamSettings::*option)
     return true;
 }
 
+#if defined(NXNOW_MOBILE)
 bool SettingsTab::ChooseTouchLayout(brls::View*)
 {
     const auto alive = alive_;

@@ -2,7 +2,7 @@
 
 <img src="resources/icon/nxnow-logo-original.png" alt="NxNow logo" width="240" />
 
-# V0.2j NxNow
+# V0.2k NxNow
 
 ### Your PC games. Your Nintendo Switch. Anywhere.
 
@@ -19,6 +19,26 @@ Beautiful design · Multilingual experience · Controller-first navigation · Cl
 </div>
 
 ---
+
+## What's new in v0.2k
+
+**New controller shortcuts, the same on every device.**
+
+| Switch, Switch 2 | Other controllers (iPhone, iPad, Android, TV) | Action |
+| --- | --- | --- |
+| **+ and −** together, then let go | **Menu + View** (**Start + Select**) | Open or close the purple keyboard (in World of Warcraft, the chat) |
+| **Hold + and −** for 5 seconds | **Hold Menu + View** for 5 seconds | Leave the game and return to NxNow |
+| **L + R + −** | **LB + RB + View** | Show or hide the performance HUD |
+
+- **The purple keyboard in the menus.** The searches of the library and the catalog now open the purple keyboard, for the controller or your fingers. The library filters as you type; press **+** (**Menu**) or the keyboard's **Search** key, and the first game found is selected, ready to be chosen with the controller.
+- With the keyboard open, **+** (**Menu**) alone sends and **−** (**View**) alone closes it, once let go. In the menus, **B** on an empty search, or **Back** on a TV remote, closes it too.
+- The four-button exit (**+ − ZL ZR**) and the 1.5-second hold on the touch controller are gone: hold **+ and −** (**Menu + View**) for 5 seconds instead, also on the touch controller.
+- **Every controller's Start and Select.** PlayStation **Options + Share** (**Create**), and the **Start + Select** of any Bluetooth controller, work like **+ and −**.
+- **Controllers without sticks.** On Android and Google TV, a Bluetooth pad with only a D-pad (Super Nintendo style) is now a real controller, no longer taken for a TV remote, so its **Start + Select** shortcuts work. The new **Settings › Advanced options › D-pad as left stick** gives the game its D-pad as the left stick; the menus and the purple keyboard keep the D-pad.
+
+**The application identifies this release as 0.2.10 on every device.**
+
+> **Have fun!**
 
 ## What's new in v0.2j
 
@@ -182,11 +202,11 @@ Original captures from a Nintendo Switch, showing the new design and existing ga
 
 <img src="docs/screenshots/v0.2e/in-game-chat-performance.jpg" alt="World of Warcraft gameplay with hello world typed in chat and the NxNow FPS, bitrate, ping, battery and input-mode HUD" width="780" />
 
-Type in a game's chat or text fields with NxNow's purple keyboard (the Switch keyboard until v0.2h, shown below). **ZR + R3** opens or closes it; **L3 + R3** switches between gamepad and mouse/keyboard modes. Press **− and + together** to show or hide the performance HUD with FPS, bitrate, ping, battery level and the current input mode.
+Type in a game's chat or text fields with NxNow's purple keyboard (the Switch keyboard until v0.2h, shown below). **+ and −** together open or close it; **L3 + R3** switches between gamepad and mouse/keyboard modes. Hold **L + R** and press **−** to show or hide the performance HUD with FPS, bitrate, ping, battery level and the current input mode.
 
 <img src="docs/screenshots/05-virtual-keyboard.jpg" alt="The Switch virtual keyboard open over an EA sign-in text field" width="780" />
 
-The same keyboard can be used in supported launcher sign-in fields. In mouse/keyboard mode, select the field with the left stick and ZR, then open the keyboard with **ZR + R3**. See the [FAQ & Tips](FAQ.md) for the complete guide.
+The same keyboard can be used in supported launcher sign-in fields. In mouse/keyboard mode, select the field with the left stick and ZR, then open the keyboard with **+ and −**. See the [FAQ & Tips](FAQ.md) for the complete guide.
 
 ### From the library to gameplay
 
@@ -240,7 +260,7 @@ NxNow for Android (7.0 or later) is distributed as **`NxNow-Android.apk`**, outs
 2. Open it and allow that app to install unknown apps when Android asks. If Play Protect warns you, choose **Install anyway**.
 3. Open NxNow and sign in to NVIDIA as on the Switch.
 
-On a TV, NxNow appears on the home screen with its banner. The remote moves through the menus and **Back** goes back; play with a Bluetooth controller. **RT + R3** opens NxNow's purple keyboard to type in a game, and holding **View + Menu** (**Select + Start**) for 4 seconds ends the session. The on-screen controller and the **Screen notch** option are not shown on a TV. An Ethernet cable gives the steadiest picture; on Wi-Fi, the quality of your network decides how many packets are lost.
+On a TV, NxNow appears on the home screen with its banner. The remote moves through the menus and **Back** goes back; play with a Bluetooth controller. **Menu + View** (**Start + Select**) opens NxNow's purple keyboard to type in a game, and holding them for 5 seconds ends the session. The on-screen controller and the **Screen notch** option are not shown on a TV. An Ethernet cable gives the steadiest picture; on Wi-Fi, the quality of your network decides how many packets are lost.
 
 Updates install over the previous version and keep your account and settings.
 
@@ -255,7 +275,7 @@ On iPhone, iPad and Android phones and tablets, the on-screen controller appears
 | **ABC** | Open or close the purple keyboard |
 | **Mouse** | The left stick moves the pointer, **RT / LT** click, and a tap on the game clicks where you touch. Tap again for the controller |
 | **Touch** | The controller hides and the whole screen clicks where you touch, for launchers and sign-in screens. Tap again for the controller |
-| **Hold View + Menu** | Leave the game |
+| **Hold Menu + View** (5 seconds) | Leave the game |
 
 **Settings › Advanced options** also has the controller's size and opacity, the purple keyboard's size and opacity, the keyboard button, and **Screen notch**: **Avoid it** keeps the app and the game clear of the notch, **Full screen** uses the whole screen.
 
@@ -274,14 +294,15 @@ By default, NxNow follows your console language for its interface and requests t
 | Controls | Action |
 | --- | --- |
 | **L3 + R3** | Switch between gamepad and mouse/keyboard modes |
-| **ZR + R3** | Open or close the purple keyboard |
-| **− and +** | Show or hide the streaming performance HUD |
+| **+ and −** | Open or close the purple keyboard |
+| **Hold + and −** (5 seconds) | Leave the game and return to NxNow |
+| **L + R + −** | Show or hide the streaming performance HUD |
 | **Left stick** (mouse mode) | Move the pointer |
 | **ZR / ZL** (mouse mode) | Left / right click |
 | **D-pad** (mouse mode) | Keyboard arrow keys |
 | **−** (mouse mode) | Escape |
 
-With a controller on iPhone, iPad, Android or a TV, the same shortcuts use your controller's names: **RT + R3** opens the keyboard, **View + Menu** shows the HUD, **hold View + Menu** for 4 seconds (**Select + Start** on other controllers) leaves the game, and **RT / LT** click in mouse mode.
+With a controller on iPhone, iPad, Android or a TV, the same shortcuts use your controller's names: **Menu + View** (**Start + Select**) opens the keyboard, **hold Menu + View** for 5 seconds leaves the game, **LB + RB + View** shows the HUD, and **RT / LT** click in mouse mode.
 
 ### The purple keyboard
 
@@ -291,9 +312,10 @@ With a controller on iPhone, iPad, Android or a TV, the same shortcuts use your 
 | **A** / **B** | **A** / **B** | Type / delete |
 | **X** / **Y** | **X** / **Y** | Space / capitals |
 | **L3** | **L3** | Symbols (@#&) |
-| **+** / **−** | **Menu** / **View** | Send Enter / close |
-| **L / R** | **LB / RB** | Opacity |
-| **ZL / ZR** | **LT / RT** | Size |
+| **+** / **−** alone | **Menu** / **View** alone | Send Enter / close, once let go |
+| **+ and −** | **Menu + View** | Open or close |
+| **L / R** alone | **LB / RB** alone | Opacity |
+| **ZL / ZR** alone | **LT / RT** alone | Size |
 
 On a touchscreen, and on the Switch in handheld mode, tap the keys. Hold the line of text or the keyboard's edge for 3 seconds, then drag, to move it.
 

@@ -32,10 +32,6 @@ struct SdlPlatformEvents : brls::SDLPlatform
     }
 };
 
-// View and Menu held this long on screen add LT and RT: the exit chord
-// (− + ZL + ZR on a controller), which takes four fingers otherwise.
-constexpr auto kTouchExitHold = std::chrono::milliseconds(1500);
-
 // The on-screen controller's canvas, on NanoVG.
 class TouchNanoVgCanvas final : public nxnow::touch::TouchCanvas
 {
@@ -338,17 +334,6 @@ void StreamView::UpdateTouchControls(std::chrono::steady_clock::time_point now)
     // L3 + R3 is a choice too.
     if (touch_mouse_by_default_ && !launcher_mouse_.mouse_mode())
         touch_mouse_by_default_ = false;
-
-    const auto buttons = touch_pad_.State().buttons;
-    if ((buttons & nxnow::touch::kBack) && (buttons & nxnow::touch::kStart))
-    {
-        if (touch_view_menu_since_.time_since_epoch().count() == 0)
-            touch_view_menu_since_ = now;
-    }
-    else
-    {
-        touch_view_menu_since_ = {};
-    }
 }
 
 brls::ControllerState StreamView::TouchControllerState() const
@@ -375,12 +360,6 @@ brls::ControllerState StreamView::TouchControllerState() const
     state.buttons[xbox ? brls::BUTTON_A : brls::BUTTON_B] = held(nxnow::touch::kB);
     state.buttons[xbox ? brls::BUTTON_Y : brls::BUTTON_X] = held(nxnow::touch::kX);
     state.buttons[xbox ? brls::BUTTON_X : brls::BUTTON_Y] = held(nxnow::touch::kY);
-    if (touch_view_menu_since_.time_since_epoch().count() != 0 &&
-        std::chrono::steady_clock::now() - touch_view_menu_since_ >= kTouchExitHold)
-    {
-        state.buttons[brls::BUTTON_LT] = true;
-        state.buttons[brls::BUTTON_RT] = true;
-    }
     // Borealis's sticks grow downwards; XInput's upwards.
     state.axes[brls::LEFT_X] = Axis(pad.left_x);
     state.axes[brls::LEFT_Y] = -Axis(pad.left_y);
