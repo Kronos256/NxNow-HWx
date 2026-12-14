@@ -124,6 +124,69 @@ int main()
         Check(!r.dpad_buttons && r.buttons.select, "D-pad combination off: Select + D-pad go through");
     }
 
+    {
+        SelectCombos combos;
+        PadButtons pad = Pad(true);
+        combos.Update(pad, false, false, 0, true);
+        pad.x = true;
+        auto r = combos.Update(pad, false, false, 30, true);
+        Check(r.right_stick.x && !r.buttons.x && !r.buttons.select, "Select + X pushes the right stick, without X or Select");
+        pad.a = true;
+        r = combos.Update(pad, false, false, 60, true);
+        Check(r.right_stick.x && r.right_stick.a && !r.buttons.a, "a second button joins in");
+        pad.select = false;
+        r = combos.Update(pad, false, false, 90, true);
+        Check(r.right_stick.x && r.right_stick.a && !r.buttons.select, "Select let go: the buttons held still push");
+        pad.x = false;
+        r = combos.Update(pad, false, false, 120, true);
+        Check(!r.right_stick.x && r.right_stick.a, "a button let go stops pushing");
+        pad.a = false;
+        r = combos.Update(pad, false, false, 150, true);
+        Check(!r.right_stick.a && !r.buttons.select, "all let go: nothing, and no Select tap");
+        pad.b = true;
+        r = combos.Update(pad, false, false, 180, true);
+        Check(r.buttons.b && !r.right_stick.b, "B alone is B again");
+    }
+    {
+        SelectCombos combos;
+        PadButtons pad;
+        pad.y = true;
+        combos.Update(pad, false, false, 0, true);
+        pad.select = true;
+        auto r = combos.Update(pad, false, false, 30, true);
+        Check(r.buttons.y && !r.right_stick.y && r.buttons.select, "Y held before Select stays Y, and Select goes through");
+    }
+    {
+        SelectCombos combos;
+        PadButtons pad = Pad(true);
+        combos.Update(pad, true, false, 0, false);
+        pad.b = true;
+        auto r = combos.Update(pad, true, false, 30, false);
+        Check(r.buttons.b && r.buttons.select && !r.right_stick.b, "right stick combination off: Select + B go through");
+    }
+    {
+        using nxnow::input::FaceButtonsAsRightStick;
+        using nxnow::input::FaceLayout;
+        using nxnow::input::FaceStick;
+        FaceStick face;
+        face.x = true;
+        auto s = FaceButtonsAsRightStick(face, FaceLayout::Nintendo, {});
+        Check(s.x == 0.0f && s.y == -1.0f, "Nintendo: X, at the top, pushes up");
+        s = FaceButtonsAsRightStick(face, FaceLayout::Xbox, {});
+        Check(s.x == -1.0f && s.y == 0.0f, "Xbox: X, on the left, pushes left");
+        face = {};
+        face.a = true;
+        s = FaceButtonsAsRightStick(face, FaceLayout::Nintendo, {});
+        Check(s.x == 1.0f && s.y == 0.0f, "Nintendo: A pushes right");
+        s = FaceButtonsAsRightStick(face, FaceLayout::Xbox, {});
+        Check(s.x == 0.0f && s.y == 1.0f, "Xbox: A pushes down");
+        face.b = true;
+        s = FaceButtonsAsRightStick(face, FaceLayout::Nintendo, {});
+        Check(s.x > 0.7f && s.x < 0.71f && s.y > 0.7f && s.y < 0.71f, "Nintendo: A + B, down-right");
+        s = FaceButtonsAsRightStick({}, FaceLayout::Nintendo, {0.25f, -0.5f});
+        Check(s.x == 0.25f && s.y == -0.5f, "no button: the real stick");
+    }
+
     if (failures == 0)
         std::puts("select combos: ok");
     return failures == 0 ? 0 : 1;

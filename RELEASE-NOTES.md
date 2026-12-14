@@ -1,55 +1,27 @@
-# NxNow v0.3 — The menus follow your buttons, and a clearer project page
+# NxNow v0.3b — The right stick on A, B, X and Y
 
 ## What's new
 
-**Swap A/B and X/Y, in the menus too (every device)**
+**Select + A / B / X / Y: the right stick (every device)**
 
-- **Settings › Swap A/B and X/Y** (on Switch, **Button mapping › Xbox mapping**) used to swap the buttons only in your games. It now swaps them in NxNow's menus too: with it on, the button printed **B** confirms and **A** goes back, and **X** and **Y** trade places.
-- The purple keyboard follows it everywhere, in the searches of the menus and in the game, also on Switch. Its legend names the buttons that type, delete, add a space and switch capitals.
-- A TV remote keeps its keys: **OK** still confirms and **Back** still goes back.
-- Off by default: nothing changes if you never turned it on.
+For a handheld or a controller without a right stick, such as an Anbernic or a Super Nintendo style pad: a new setting in **Settings › Advanced options**, off by default.
 
-**A clearer project page**
+- Hold **Select** and press **A**, **B**, **X** or **Y**: the right stick is pushed toward that button's place on the controller. Two buttons side by side make a diagonal.
+- **Select** only has to be down when you press the button: that button then stays the stick until you let it go.
 
-- The README now says what NxNow is, which file to download for your device, how to install it and how to play, without the long list of updates.
-- Every version's changes are in **CHANGELOG.md**.
+| Controller | Up | Down | Left | Right |
+| --- | --- | --- | --- | --- |
+| Switch, Switch 2, Knulli handhelds | **X** | **B** | **Y** | **A** |
+| Xbox | **Y** | **A** | **X** | **B** |
+| PlayStation | **△** | **✕** | **□** | **○** |
 
-## From v0.2l
+- The name of **Select** follows the controller in hand: **View** on Xbox, **Share** (**Create**) on PlayStation, **−** on Switch.
+- A quick **Select** alone still reaches the game, and **Start + Select** stays NxNow's shortcut, as with the other **Select** shortcuts (**Select + L1 / R1**: L3 / R3; **Select + D-pad**: the real D-pad).
 
-**Picture format: fill the screen (iPhone, iPad, Android, Knulli)**
+## From v0.3
 
-- The game is streamed in 16:9. On a screen of another shape (a long phone, an iPad, the 4:3 screen of a Knulli handheld), NxNow showed the whole picture with black bars, and nothing else.
-- **Settings › Picture format** now offers three choices: **Whole picture (black bars)**, the default; **Stretched (full screen)**, the whole picture a little distorted; **Zoomed (full screen)**, the edges cut.
-- Touch on the picture follows the format you choose.
-
-**Select shortcuts for controllers without sticks (every device)**
-
-Two new settings in **Settings › Advanced options**, off by default:
-
-- **Select + L1 / R1** click the left and right sticks (**L3 / R3**), for a handheld or a pad that has no sticks to press.
-- **Select + D-pad** gives the game the real D-pad while **D-pad as left stick** is on. Until now, turning that setting on left the game without its D-pad.
-
-Their names follow the controller in hand:
-
-| Controller | Stick clicks | Real D-pad |
-| --- | --- | --- |
-| Xbox | **View + LB / RB** | **View + D-pad** |
-| PlayStation | **Share** (**Create**) **+ L1 / R1** | **Share** (**Create**) **+ D-pad** |
-| Switch, Switch 2 | **− + L / R** | **− + D-pad** |
-| Other controllers, Knulli | **Select + L1 / R1** | **Select + D-pad** |
-
-- A quick **Select** alone still reaches the game, when you let it go. Held longer, or with another button, it goes through as usual.
-- **Start + Select** stays NxNow's shortcut: the purple keyboard, or the exit when held for 5 seconds.
-
-**Knulli: fixed and tested on an RG35XX Plus**
-
-- The **NxNow-Knulli.zip** first published with v0.2k did not start: Knulli's card refused the name of its data folder. Download the new zip and unzip it over the old one. Your account and settings are kept.
-- **540p by default.** The H700 decodes the video with its processor: the stream starts in the **Handheld** profile (540p, 30 FPS, 5 Mbit/s), which an RG35XX Plus decodes at 30 FPS with about a quarter of its processor. **Smooth** is 540p at 60 FPS; 720p and 1080p stay in Settings for handhelds that can decode them. A first start at 1080p is moved to 540p once.
-- **A**, **B**, **X** and **Y** follow the letters printed on the handheld, as in Knulli's menus.
-- **Settings › Interface size** (up to 150 %) makes the text bigger on the small screen.
-- The top bar shows the Wi-Fi signal.
-- **Settings › Picture format** and the **Select** shortcuts above fill the 4:3 screen and replace the missing sticks.
-- **Settings › Quit NxNow** returns to Knulli.
+- **Swap A/B and X/Y** (on Switch, **Button mapping › Xbox mapping**) applies to NxNow's menus and to the purple keyboard too, not only to your games. A TV remote keeps its **OK** and **Back** keys.
+- The README says what NxNow is, which file to download and how to install it; every version's changes are in **CHANGELOG.md**.
 
 Older changes are listed in [CHANGELOG.md](https://github.com/kazar-root/NxNow/blob/main/CHANGELOG.md).
 
@@ -93,9 +65,9 @@ The same file holds the 64-bit and the 32-bit version: Android installs the righ
 2. Unzip it into the **ports** folder of your Knulli card (**/userdata/roms/ports**, or **\\\\KNULLI\\share\\roms\\ports** over the network): you get **NxNow.sh**, **nxnow** and **images**. Or copy the zip into PortMaster's **autoinstall** folder and start PortMaster.
 3. In Knulli, open **Game settings › Update gamelists**, then start **NxNow** from **Ports**. Its picture and description are added the first time it starts. Your account and settings stay in **/userdata/system/.config/nxnow** when you update.
 
-**Release name: v0.3. The application identifies this release as 0.3.0 on every device.**
+**Release name: v0.3b. The application identifies this release as 0.3.1 on every device.**
 
-The matching application source is available from this release's source-code downloads (tag v0.3.0). The FFmpeg source archive of the Switch NROs is attached below; the FFmpeg sources of the iPhone, iPad, Android and Knulli versions are in the source code (`third_party/mobile/`). Every version now includes the purple keyboard of LunaONE, and the iPhone, iPad and Android versions its touch controller; all are distributed under GPL-3.0 (see NOTICE.md).
+The matching application source is available from this release's source-code downloads (tag v0.3.1). The FFmpeg source archive of the Switch NROs is attached below; the FFmpeg sources of the iPhone, iPad, Android and Knulli versions are in the source code (`third_party/mobile/`). Every version now includes the purple keyboard of LunaONE, and the iPhone, iPad and Android versions its touch controller; all are distributed under GPL-3.0 (see NOTICE.md).
 
 Thank you for your feedback. Have fun!
 
@@ -106,9 +78,9 @@ Thank you for your feedback. Have fun!
 SHA-256:
 
 ```
-564bbf2fd45ffe53b52f929a4e164d73628a88308c3d9b120e27363b3412a49b  NxNow-iOS.ipa
-a75804332742405ddfba070bc528fb63708662d471b3e9b8038a82cc0d394738  NxNow-Android.apk
-935937bbd370e57bfaca30a518c791c6c83321b6709d644467ed21efa3d3303e  NxNow.nro
-08780791138106c86848d340daedecc548da89395e89fd3154c704742b367f39  NxNow-Switch2.nro
-62931db90e51db96e571de175ea32b160f356ed44194f8d12eda40fc0d4e1da1  NxNow-Knulli.zip
+bb96cafd589ba533567e77915526a5d3cc6c888fadd347753a8155f234ea44e0  NxNow-iOS.ipa
+4474fee59182e7240471e079fca677983fce5faaf8d86c8862aa4e8555c4c76d  NxNow-Android.apk
+d9972a0c47ccd8c50a75ea09952ef4625fbc9fa0c1b99bd5ae9686a8d530ad46  NxNow.nro
+7faabf3809435fe609e7a2b78289f6d35c1c1302e730e46c05e9c58cba72913f  NxNow-Switch2.nro
+2c03c2d02453d5f462a6766091bcf3d17f0fc05ac57a335fe88e09db6b37556b  NxNow-Knulli.zip
 ```

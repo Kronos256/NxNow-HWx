@@ -594,6 +594,15 @@ short SDLInputManager::getControllersConnectedCount()
     return controllers.size();
 }
 
+#if !defined(__SDL3__)
+SDL_GameController* sdlGameController(int controller)
+{
+    if (controller < 0 || static_cast<size_t>(controller) >= controllers.size())
+        return nullptr;
+    return controllers[controller].second;
+}
+#endif
+
 void SDLInputManager::updateUnifiedControllerState(ControllerState* state)
 {
     for (bool& button : state->buttons)

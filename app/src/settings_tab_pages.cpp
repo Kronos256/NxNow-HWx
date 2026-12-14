@@ -111,6 +111,12 @@ void SettingsTab::BuildPreferencesPage()
                      {names.select}),
             [this] { return draft_settings_.select_dpad ? "Enabled" : "Disabled"; },
             [this](brls::View*) { return ToggleOption(&StreamSettings::select_dpad); }));
+        controls->addView(MakeOptionRow(
+            TrFormat("{0} + A/B/X/Y: right stick", {names.select}),
+            TrFormat("For a controller or handheld without a right stick: in a game, hold {0} and press the top, bottom, left or right button among A, B, X and Y to push the right stick that way. Two buttons side by side make a diagonal. {0} alone still reaches the game. Applied to the next game launch.",
+                     {names.select}),
+            [this] { return draft_settings_.select_face_stick ? "Enabled" : "Disabled"; },
+            [this](brls::View*) { return ToggleOption(&StreamSettings::select_face_stick); }));
     }
     controls->addView(MakeOptionRow("Mouse speed",
         "Adjust left-stick mouse speed. L3 + R3 switches between mouse and gamepad in every game.",

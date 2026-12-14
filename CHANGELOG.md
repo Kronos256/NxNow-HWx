@@ -2,6 +2,12 @@
 
 What changed in each version of NxNow, newest first. Downloads are on the [Releases page](https://github.com/kazar-root/NxNow/releases).
 
+## v0.3b
+
+- **The right stick on A, B, X and Y, for controllers and handhelds without one.** In **Settings › Advanced options** (off by default), **Select + A / B / X / Y** push the right stick toward the button's place: the top button pushes it up, the bottom one down, the left and right ones sideways, and two buttons side by side make a diagonal. It moves the camera on an Anbernic or a Super Nintendo style pad. The name of **Select** follows the controller in hand (**View**, **Share**, **−**), and a quick **Select** alone still reaches the game.
+
+**The application identifies this release as 0.3.1 on every device.**
+
 ## v0.3
 
 - **Swap A/B and X/Y now also applies to NxNow's menus**, on every device (on Switch: **Button mapping › Xbox mapping**). The purple keyboard follows it too, and its legend names the buttons that type, delete, add a space and switch capitals. A TV remote keeps its **OK** and **Back** keys.

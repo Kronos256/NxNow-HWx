@@ -130,6 +130,8 @@ For a controller without sticks (a Super Nintendo style pad), turn on **Settings
 
 Two more settings in the same place, off by default, help such a pad: **Select + L1 / R1** click the left and right sticks (L3 / R3), and **Select + D-pad** gives the game the real D-pad while the D-pad is the left stick. Their names follow the controller in hand: **View + LB / RB** on Xbox, **Share** (**Create**) **+ L1 / R1** on PlayStation, **− + L / R** on Switch. A quick Select alone still reaches the game.
 
+For a pad without a right stick, **Select + A / B / X / Y** (same place, off by default) push the right stick toward the place of the button you press: the top button up, the bottom one down, the left and right ones sideways, two side by side for a diagonal. On a Switch or an Anbernic that is **X** up, **B** down, **Y** left and **A** right; on an Xbox controller **Y** up, **A** down, **X** left and **B** right. **Select** only has to be down when you press the button: that button then stays the stick until you let it go.
+
 **Settings › Swap A/B and X/Y** (on Switch, **Button mapping › Xbox mapping**) swaps the buttons in NxNow's menus and on the purple keyboard too, not only in the game. A TV remote keeps its OK and Back keys.
 
 ---

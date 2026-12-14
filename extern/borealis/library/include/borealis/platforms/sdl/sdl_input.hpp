@@ -56,4 +56,9 @@ class SDLInputManager : public InputManager
     SDL_Window* window;
 };
 
+#if !defined(__SDL3__)
+// The SDL controller behind updateControllerState's index, or nullptr.
+SDL_GameController* sdlGameController(int controller);
+#endif
+
 };

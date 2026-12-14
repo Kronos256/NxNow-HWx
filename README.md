@@ -12,7 +12,7 @@
 
 Nintendo Switch · Switch 2 · iPhone · iPad · Android · Google TV · Knulli handhelds
 
-[**Download v0.3**](https://github.com/kazar-root/NxNow/releases/latest) · [**What's new**](CHANGELOG.md) · [**FAQ & Tips**](FAQ.md) · [**Report an issue**](https://github.com/kazar-root/NxNow/issues)
+[**Download v0.3b**](https://github.com/kazar-root/NxNow/releases/latest) · [**What's new**](CHANGELOG.md) · [**FAQ & Tips**](FAQ.md) · [**Report an issue**](https://github.com/kazar-root/NxNow/issues)
 
 </div>
 
@@ -124,7 +124,7 @@ On iPhone, iPad and Android phones and tablets, the on-screen controller appears
 
 - **Quality profiles.** Choose a profile in **Settings** or from a game's **Next stream** panel. Advanced options set the resolution, frame rate, bitrate, codec and server. They apply to your next game.
 - **Swap A/B and X/Y** (on Switch, **Button mapping**). It swaps the buttons in the menus, on the purple keyboard and in your games, to match your controller.
-- **Controllers and handhelds without sticks** (**Settings › Advanced options**). **D-pad as left stick** moves the left stick with the D-pad. **Select + L1 / R1** click the sticks (L3 / R3), and **Select + D-pad** gives the game the real D-pad.
+- **Controllers and handhelds without sticks** (**Settings › Advanced options**). **D-pad as left stick** moves the left stick with the D-pad. **Select + L1 / R1** click the sticks (L3 / R3), **Select + D-pad** gives the game the real D-pad, and **Select + A / B / X / Y** push the right stick toward the button's place (top: up, bottom: down, left, right).
 - **Picture format** (iPhone, iPad, Android, Knulli). Show the whole picture with black bars, **stretched** to fill the screen, or **zoomed** with the edges cut.
 - **Languages.** The interface follows your device's language or your choice, and NxNow asks GeForce NOW for the same language in games when they support it.
 

@@ -8,6 +8,14 @@
 #include <cmath>
 #include <utility>
 
+#if defined(PLATFORM_KNULLI)
+#include <borealis/platforms/sdl/sdl_input.hpp>
+
+#include <cstdlib>
+#include <cstring>
+#include <strings.h>
+#endif
+
 namespace
 {
 
@@ -28,10 +36,50 @@ void ApplyRadialDeadzone(float& x, float& y)
     y *= scale;
 }
 
-// Select + L1 / R1 and Select + D-pad (input/select_combos.hpp). Returns
-// whether the D-pad stays the D-pad this frame.
+// Where a source's A, B, X and Y sit (input/select_combos.hpp). The Switch
+// reads its controllers by letter, Nintendo style. SDL gives controllers by
+// place, as Xbox ones, except Knulli's built-in controls, which NxNow maps by
+// letter at start-up (input/builtin_pad_labels.hpp).
+nxnow::input::FaceLayout SourceFaceLayout(std::size_t source)
+{
+#if defined(__SWITCH__)
+    (void)source;
+    return nxnow::input::FaceLayout::Nintendo;
+#elif defined(PLATFORM_KNULLI)
+    if (source == 0)
+        return nxnow::input::FaceLayout::Xbox;
+    SDL_GameController* pad = brls::sdlGameController(static_cast<int>(source - 1));
+    if (!pad)
+        return nxnow::input::FaceLayout::Xbox;
+    char guid[33] = {};
+    SDL_JoystickGetGUIDString(SDL_JoystickGetGUID(SDL_GameControllerGetJoystick(pad)), guid, sizeof(guid));
+    // Built-in controls are swapped only when their "19000000..." line is in
+    // SDL_GAMECONTROLLERCONFIG. As SDL does, the line matches whatever the
+    // name check sum (hex digits 4 to 7) of the controller's own GUID.
+    const char* config = std::getenv("SDL_GAMECONTROLLERCONFIG");
+    if (std::strlen(guid) != 32 || std::strncmp(guid, "1900", 4) != 0 || !config)
+        return nxnow::input::FaceLayout::Xbox;
+    for (const char* line = config; line && *line; )
+    {
+        if (std::strncmp(line, "19000000", 8) == 0 && strncasecmp(line + 8, guid + 8, 24) == 0)
+            return nxnow::input::FaceLayout::Nintendo;
+        line = std::strchr(line, '\n');
+        if (line)
+            ++line;
+    }
+    return nxnow::input::FaceLayout::Xbox;
+#else
+    (void)source;
+    return nxnow::input::FaceLayout::Xbox;
+#endif
+}
+
+// Select + L1 / R1, Select + D-pad and Select + A / B / X / Y
+// (input/select_combos.hpp). Returns whether the D-pad stays the D-pad this
+// frame.
 bool ApplySelectCombos(nxnow::input::SelectCombos& combos, brls::ControllerState& state,
-                       bool stick_clicks, bool dpad_buttons, std::int64_t now_ms)
+                       bool stick_clicks, bool dpad_buttons, bool face_stick,
+                       nxnow::input::FaceLayout face_layout, std::int64_t now_ms)
 {
     nxnow::input::PadButtons in;
     in.select = state.buttons[brls::BUTTON_BACK];
@@ -44,16 +92,26 @@ bool ApplySelectCombos(nxnow::input::SelectCombos& combos, brls::ControllerState
     in.down = state.buttons[brls::BUTTON_DOWN];
     in.left = state.buttons[brls::BUTTON_LEFT];
     in.right = state.buttons[brls::BUTTON_RIGHT];
-    in.other = state.buttons[brls::BUTTON_A] || state.buttons[brls::BUTTON_B] ||
-        state.buttons[brls::BUTTON_X] || state.buttons[brls::BUTTON_Y] ||
-        state.buttons[brls::BUTTON_LT] || state.buttons[brls::BUTTON_RT] ||
+    in.a = state.buttons[brls::BUTTON_A];
+    in.b = state.buttons[brls::BUTTON_B];
+    in.x = state.buttons[brls::BUTTON_X];
+    in.y = state.buttons[brls::BUTTON_Y];
+    in.other = state.buttons[brls::BUTTON_LT] || state.buttons[brls::BUTTON_RT] ||
         state.buttons[brls::BUTTON_GUIDE] || in.l3 || in.r3;
-    const auto result = combos.Update(in, stick_clicks, dpad_buttons, now_ms);
+    const auto result = combos.Update(in, stick_clicks, dpad_buttons, now_ms, face_stick);
     state.buttons[brls::BUTTON_BACK] = result.buttons.select;
     state.buttons[brls::BUTTON_LB] = result.buttons.lb;
     state.buttons[brls::BUTTON_RB] = result.buttons.rb;
     state.buttons[brls::BUTTON_LSB] = result.buttons.l3;
     state.buttons[brls::BUTTON_RSB] = result.buttons.r3;
+    state.buttons[brls::BUTTON_A] = result.buttons.a;
+    state.buttons[brls::BUTTON_B] = result.buttons.b;
+    state.buttons[brls::BUTTON_X] = result.buttons.x;
+    state.buttons[brls::BUTTON_Y] = result.buttons.y;
+    const auto right = nxnow::input::FaceButtonsAsRightStick(result.right_stick, face_layout,
+        {state.axes[brls::RIGHT_X], state.axes[brls::RIGHT_Y]});
+    state.axes[brls::RIGHT_X] = right.x;
+    state.axes[brls::RIGHT_Y] = right.y;
     return result.dpad_buttons;
 }
 
@@ -122,6 +180,7 @@ void StreamView::PollControllerStates(std::chrono::steady_clock::time_point now)
 #endif
 
     const auto released = controller_assignments_.Update(sources_connected);
+    std::array<nxnow::input::FaceLayout, nxnow::input::kRemoteControllerCount> face_layouts {};
     for (std::size_t source = 0; source < sources_connected.size(); ++source)
     {
         const auto controller = controller_assignments_.ControllerForSource(source);
@@ -129,6 +188,8 @@ void StreamView::PollControllerStates(std::chrono::steady_clock::time_point now)
             continue;
         connected[static_cast<std::size_t>(controller)] = true;
         states[static_cast<std::size_t>(controller)] = source_states[source];
+        if (select_face_stick_)
+            face_layouts[static_cast<std::size_t>(controller)] = SourceFaceLayout(source);
     }
 
     if (controller_connections_initialized_)
@@ -159,7 +220,8 @@ void StreamView::PollControllerStates(std::chrono::steady_clock::time_point now)
         controller_connections_initialized_ = true;
     }
 
-    const bool select_combos = select_stick_clicks_ || (select_dpad_ && dpad_left_stick_);
+    const bool select_combos = select_stick_clicks_ || (select_dpad_ && dpad_left_stick_) ||
+        select_face_stick_;
     const auto now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
         now.time_since_epoch()).count();
     for (std::size_t controller = 0; controller < states.size(); ++controller)
@@ -172,7 +234,8 @@ void StreamView::PollControllerStates(std::chrono::steady_clock::time_point now)
         bool dpad_buttons = false;
         if (select_combos)
             dpad_buttons = ApplySelectCombos(select_combos_[controller], states[controller],
-                select_stick_clicks_, select_dpad_ && dpad_left_stick_, now_ms);
+                select_stick_clicks_, select_dpad_ && dpad_left_stick_, select_face_stick_,
+                face_layouts[controller], now_ms);
         if (dpad_left_stick_ && !dpad_buttons)
             ApplyDpadAsLeftStick(states[controller]);
     }

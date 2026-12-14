@@ -56,6 +56,8 @@ struct StreamSettings
     // while it is the left stick (input/select_combos.hpp).
     bool select_stick_clicks = false;
     bool select_dpad = false;
+    // Select + A / B / X / Y push the right stick toward the button's place.
+    bool select_face_stick = false;
     // How the picture fills the screen: "fit" (whole picture, black bars
     // where the shapes differ), "stretch" or "zoom" (video_picture_fit.hpp).
     std::string picture_fit = "fit";

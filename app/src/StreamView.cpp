@@ -80,6 +80,7 @@ StreamView::StreamView(
     dpad_left_stick_ = stream_settings.dpad_left_stick;
     select_stick_clicks_ = stream_settings.select_stick_clicks;
     select_dpad_ = stream_settings.select_dpad;
+    select_face_stick_ = stream_settings.select_face_stick;
     nxnow::video::SetPictureFit(nxnow::video::ParsePictureFit(stream_settings.picture_fit));
     keyboard_layout_ = stream_settings.keyboard_layout == "auto" ? nxnow::input::SystemKeyboardLayout() :
         nxnow::input::KeyboardLayoutForCloudCode(stream_settings.keyboard_layout);

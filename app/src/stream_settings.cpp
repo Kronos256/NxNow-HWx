@@ -404,6 +404,7 @@ StreamSettings LoadStreamSettings()
     settings.dpad_left_stick = JsonBool(root.get(), "dpad_left_stick", settings.dpad_left_stick);
     settings.select_stick_clicks = JsonBool(root.get(), "select_stick_clicks", settings.select_stick_clicks);
     settings.select_dpad = JsonBool(root.get(), "select_dpad", settings.select_dpad);
+    settings.select_face_stick = JsonBool(root.get(), "select_face_stick", settings.select_face_stick);
     settings.picture_fit = JsonField(root.get(), "picture_fit", settings.picture_fit);
     settings.touch_controls = JsonBool(root.get(), "touch_controls", settings.touch_controls);
     settings.virtual_keyboard = JsonBool(root.get(), "virtual_keyboard", settings.virtual_keyboard);
@@ -482,6 +483,7 @@ bool SaveStreamSettings(const StreamSettings& settings)
     json_object_set_new(root.get(), "dpad_left_stick", json_boolean(clean.dpad_left_stick));
     json_object_set_new(root.get(), "select_stick_clicks", json_boolean(clean.select_stick_clicks));
     json_object_set_new(root.get(), "select_dpad", json_boolean(clean.select_dpad));
+    json_object_set_new(root.get(), "select_face_stick", json_boolean(clean.select_face_stick));
     json_object_set_new(root.get(), "picture_fit", json_string(clean.picture_fit.c_str()));
     json_object_set_new(root.get(), "touch_controls", json_boolean(clean.touch_controls));
     json_object_set_new(root.get(), "virtual_keyboard", json_boolean(clean.virtual_keyboard));

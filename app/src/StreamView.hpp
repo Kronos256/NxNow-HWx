@@ -230,9 +230,11 @@ private:
     int mouse_speed_percent_ = 100;
     // "D-pad as left stick": the game gets each controller's D-pad as its left stick.
     bool dpad_left_stick_ = false;
-    // Select + L1 / R1: L3 / R3; Select + D-pad: the D-pad (settings).
+    // Select + L1 / R1: L3 / R3; Select + D-pad: the D-pad; Select + A / B /
+    // X / Y: the right stick (settings).
     bool select_stick_clicks_ = false;
     bool select_dpad_ = false;
+    bool select_face_stick_ = false;
     std::array<nxnow::input::SelectCombos, nxnow::input::kRemoteControllerCount> select_combos_ {};
     nxnow::input::KeyboardLayout keyboard_layout_ = nxnow::input::KeyboardLayout::Us;
     int battery_percent_ = -1;
