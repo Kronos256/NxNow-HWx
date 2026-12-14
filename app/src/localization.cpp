@@ -451,7 +451,7 @@ const Dictionary& DictionaryFor(const std::string& code)
         }},
         {"fr", {
             {"Swap A/B and X/Y", "Inverser A/B et X/Y"},
-            {"Swaps the A and B buttons, and X and Y, of a controller in hand. The touch controller keeps its letters.", "Inverse les boutons A et B, et X et Y, de la manette en main. La manette tactile garde ses lettres."},
+            {"Swaps the A and B buttons, and X and Y, of a controller in hand, in NxNow's menus and in games. The touch controller keeps its letters.", "Inverse les boutons A et B, et X et Y, de la manette en main, dans les menus de NxNow et en jeu. La manette tactile garde ses lettres."},
             {"Show FPS, bitrate, latency and battery level. Press LB + RB + View during play to toggle these stats.", "Affiche les FPS, le débit, la latence et la batterie. Appuyez sur LB + RB + View en jeu pour les afficher ou les masquer."},
             {"Check the internet connection", "Vérifiez la connexion Internet"},
             {"LB + RB + View", "LB + RB + View"},
@@ -1012,7 +1012,7 @@ const Dictionary& DictionaryFor(const std::string& code)
             {"Stream mode", "Mode de flux"},
             {"Optimal reduces latency with a higher risk of packet loss. Reinforced preserves the existing stream buffering and recovery.", "Optimal réduit la latence avec un risque accru de perte de paquets. Renforcé conserve le fonctionnement actuel du flux, ses tampons et sa récupération des paquets."},
             {"Face buttons", "Boutons A / B / X / Y"},
-            {"Current mapping uses Xbox positions (A/B and X/Y swapped). Switch mapping matches the letters: A=A, B=B, X=X, Y=Y. L=LB, R=RB, ZL=LT, ZR=RT in both modes.", "Mapping Xbox : A/B et X/Y inversés. Mapping Switch : A=A, B=B, X=X, Y=Y. Dans les deux modes : L=LB, R=RB, ZL=LT, ZR=RT."},
+            {"Current mapping uses Xbox positions (A/B and X/Y swapped, in NxNow's menus too). Switch mapping matches the letters: A=A, B=B, X=X, Y=Y. L=LB, R=RB, ZL=LT, ZR=RT in both modes.", "Mapping Xbox : A/B et X/Y inversés, dans les menus de NxNow aussi. Mapping Switch : A=A, B=B, X=X, Y=Y. Dans les deux modes : L=LB, R=RB, ZL=LT, ZR=RT."},
             {"Switch labels", "Lettres Switch"}, {"Current mapping", "Mapping actuel"},
             {"In-game shortcuts", "Raccourcis en jeu"},
             {"Press the buttons together, then release.", "Appuyez simultanément sur les boutons, puis relâchez."},

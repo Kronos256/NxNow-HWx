@@ -20,6 +20,7 @@
 #include <borealis/platforms/sdl/sdl_input.hpp>
 
 #include <algorithm>
+#include <utility>
 
 namespace brls
 {
@@ -615,6 +616,13 @@ void SDLInputManager::updateUnifiedControllerState(ControllerState* state)
             // as Back does from a keyboard. OK is already A.
             localState.buttons[BUTTON_B] |= localState.buttons[BUTTON_BACK];
             localState.buttons[BUTTON_BACK] = false;
+            // A remote's keys keep their job when the app swaps A/B and X/Y
+            // for controllers: swapped here, they are swapped back below.
+            if (Application::isSwapInputKeys())
+            {
+                std::swap(localState.buttons[BUTTON_A], localState.buttons[BUTTON_B]);
+                std::swap(localState.buttons[BUTTON_X], localState.buttons[BUTTON_Y]);
+            }
         }
 
         for (size_t i = 0; i < _BUTTON_MAX; i++)
@@ -647,8 +655,8 @@ void SDLInputManager::updateUnifiedControllerState(ControllerState* state)
         state->buttons[BUTTON_B] |= getKeyboardKeys(SDL_SCANCODE_AC_BACK);
     }
 
-    // Android tv remote control
-    state->buttons[BUTTON_X] |= getKeyboardKeys(SDL_SCANCODE_MENU);
+    // Android tv remote control (X once swapped back, like Enter and Escape)
+    state->buttons[Application::isSwapInputKeys() ? BUTTON_Y : BUTTON_X] |= getKeyboardKeys(SDL_SCANCODE_MENU);
 
     state->buttons[BUTTON_UP] |= getKeyboardKeys(SDL_SCANCODE_UP);
     state->buttons[BUTTON_RIGHT] |= getKeyboardKeys(SDL_SCANCODE_RIGHT);

@@ -1,6 +1,20 @@
-# NxNow v0.2l — Picture format, Select shortcuts for every controller, and Knulli fixed
+# NxNow v0.3 — The menus follow your buttons, and a clearer project page
 
 ## What's new
+
+**Swap A/B and X/Y, in the menus too (every device)**
+
+- **Settings › Swap A/B and X/Y** (on Switch, **Button mapping › Xbox mapping**) used to swap the buttons only in your games. It now swaps them in NxNow's menus too: with it on, the button printed **B** confirms and **A** goes back, and **X** and **Y** trade places.
+- The purple keyboard follows it everywhere, in the searches of the menus and in the game, also on Switch. Its legend names the buttons that type, delete, add a space and switch capitals.
+- A TV remote keeps its keys: **OK** still confirms and **Back** still goes back.
+- Off by default: nothing changes if you never turned it on.
+
+**A clearer project page**
+
+- The README now says what NxNow is, which file to download for your device, how to install it and how to play, without the long list of updates.
+- Every version's changes are in **CHANGELOG.md**.
+
+## From v0.2l
 
 **Picture format: fill the screen (iPhone, iPad, Android, Knulli)**
 
@@ -37,42 +51,7 @@ Their names follow the controller in hand:
 - **Settings › Picture format** and the **Select** shortcuts above fill the 4:3 screen and replace the missing sticks.
 - **Settings › Quit NxNow** returns to Knulli.
 
-## From v0.2k
-
-**The same shortcuts on every device**
-
-| Switch, Switch 2 | Other controllers (iPhone, iPad, Android, TV) | Action |
-| --- | --- | --- |
-| **+ and −** together, then let go | **Menu + View** (**Start + Select**) | Open or close the purple keyboard (in World of Warcraft, the chat) |
-| **Hold + and −** for 5 seconds | **Hold Menu + View** for 5 seconds | Leave the game and return to NxNow |
-| **L + R + −** | **LB + RB + View** | Show or hide the performance HUD |
-
-- With the keyboard open, **+** (**Menu**) alone sends and **−** (**View**) alone closes it, once let go. **L / R** (**LB / RB**) and **ZL / ZR** (**LT / RT**) alone still change its opacity and size.
-- The four-button exit (**+ − ZL ZR**) and the 1.5-second hold on the touch controller are gone: hold **+ and −** (**Menu + View**) for 5 seconds, also on the touch controller.
-- **R3 + ZR** no longer opens the keyboard: R3 reaches the game at once.
-- PlayStation **Options + Share** (**Create**), and the **Start + Select** of any Bluetooth controller, work like **+ and −**.
-
-**Controllers without sticks**
-
-- On Android and Google TV, a Bluetooth pad with only a D-pad (Super Nintendo style) was taken for a TV remote: its Select went back instead of reaching the shortcuts. It is now a real controller. A remote stays a remote: it has no X, Y, LB or RB.
-- **Settings › Advanced options › D-pad as left stick** (off by default): in a game, the D-pad moves the left stick, for every controller, on every device. The menus and the purple keyboard keep the D-pad.
-
-**New: NxNow for Knulli (experimental)**
-
-- Anbernic handhelds with the Allwinner H700 chip running **Knulli** (RG35XX Plus, H and SP, RG34XX, RG40XX H/V, RG CubeXX, RG28XX…) get their own build, **NxNow-Knulli.zip**, a port for the **Ports** list, with its picture and description. The zip first published with v0.2k did not start: v0.2l fixes it.
-
-**The purple keyboard in the menus**
-
-- The searches of the library and the catalog open the purple keyboard, for the controller or your fingers, as in LunaONE and LunaNX.
-- The library filters as you type. Press **+** (**Menu**) or the keyboard's **Search** key: the keyboard closes and the first game found is selected, ready to be chosen with the controller. **−** (**View**), **B** on an empty search, or **Back** on a TV remote also close it.
-- On phones, tablets and TVs, turning off **Settings › Advanced options › Virtual keyboard** brings back the system keyboard.
-
-## From v0.2j
-
-- **Your network in the top bar, on phones, tablets and TVs.** Before, the top bar of the library showed grey bars and a dash on iPhone, iPad, Android and Google TV. It now shows **Wi-Fi**, **LAN** (cable), or the mobile network (**5G**, **4G**…), with the signal's bars.
-- **On Android and Google TV**, the bars show the Wi-Fi or mobile signal strength.
-- **On iPhone and iPad**, Apple gives apps no signal strength. NxNow reads the bars from iOS's own status bar. If your iOS version doesn't provide them, only the network's name is shown.
-- Switch and Switch 2 are unchanged. Their files are rebuilt as 0.2.9.
+Older changes are listed in [CHANGELOG.md](https://github.com/kazar-root/NxNow/blob/main/CHANGELOG.md).
 
 ## Installation / update
 
@@ -92,13 +71,13 @@ Their names follow the controller in hand:
 
 1. Copy **NxNow-Android.apk** to the TV, for example with a USB drive and a file manager, or with an app such as *Send Files to TV* or *Downloader*.
 2. Open it and allow that app to install unknown apps when asked.
-3. Start NxNow from the home screen. It installs over v0.2k and keeps your account and settings.
+3. Start NxNow from the home screen. It installs over an older version and keeps your account and settings.
 
 **Android phones and tablets (Android 7.0 or later)**
 
 1. Download **NxNow-Android.apk** below on your phone or tablet.
 2. Open it, allow your browser or file app to install apps when Android asks, then tap **Install**. If Play Protect warns you, choose **Install anyway**.
-3. Your account and settings are kept when you install over v0.2k.
+3. Your account and settings are kept when you install over an older version.
 
 The same file holds the 64-bit and the 32-bit version: Android installs the right one.
 
@@ -106,7 +85,7 @@ The same file holds the 64-bit and the 32-bit version: Android installs the righ
 
 1. Download **NxNow-iOS.ipa** below.
 2. Install it with **AltStore** or **Sideloadly**, which sign it with your own Apple ID. With a free Apple ID, refresh it every 7 days.
-3. Your account and settings are kept when you install over v0.2k.
+3. Your account and settings are kept when you install over an older version.
 
 **Knulli: Anbernic H700 handhelds (experimental, tested on an RG35XX Plus)**
 
@@ -114,9 +93,9 @@ The same file holds the 64-bit and the 32-bit version: Android installs the righ
 2. Unzip it into the **ports** folder of your Knulli card (**/userdata/roms/ports**, or **\\\\KNULLI\\share\\roms\\ports** over the network): you get **NxNow.sh**, **nxnow** and **images**. Or copy the zip into PortMaster's **autoinstall** folder and start PortMaster.
 3. In Knulli, open **Game settings › Update gamelists**, then start **NxNow** from **Ports**. Its picture and description are added the first time it starts. Your account and settings stay in **/userdata/system/.config/nxnow** when you update.
 
-**Release name: v0.2l. The application identifies this release as 0.2.11 on every device.**
+**Release name: v0.3. The application identifies this release as 0.3.0 on every device.**
 
-The matching application source is available from this release's source-code downloads (tag v0.2.11). The FFmpeg source archive of the Switch NROs is attached below; the FFmpeg sources of the iPhone, iPad, Android and Knulli versions are in the source code (`third_party/mobile/`). Every version now includes the purple keyboard of LunaONE, and the iPhone, iPad and Android versions its touch controller; all are distributed under GPL-3.0 (see NOTICE.md).
+The matching application source is available from this release's source-code downloads (tag v0.3.0). The FFmpeg source archive of the Switch NROs is attached below; the FFmpeg sources of the iPhone, iPad, Android and Knulli versions are in the source code (`third_party/mobile/`). Every version now includes the purple keyboard of LunaONE, and the iPhone, iPad and Android versions its touch controller; all are distributed under GPL-3.0 (see NOTICE.md).
 
 Thank you for your feedback. Have fun!
 
@@ -127,9 +106,9 @@ Thank you for your feedback. Have fun!
 SHA-256:
 
 ```
-3536e8faacc75ef608551db8907391557683a087815f4c162d26c7e28439768c  NxNow-iOS.ipa
-5196b68cf9031699bb690fdd0ec679cbee54879ab44c66630932cffcea03d566  NxNow-Android.apk
-c1999a235927ef053d8b0a95d4c23e27b2aeed114907538730ecf53166b9d99e  NxNow.nro
-9cf0c6ee3c3ad891da6ffdf0acfab396967b8f7ecc871bc6a0a591b7e52c9c32  NxNow-Switch2.nro
-eced5e9a14c5970323dcdbb90fd82d31f2b32e661abb87beaa3e97bab092b21c  NxNow-Knulli.zip
+564bbf2fd45ffe53b52f929a4e164d73628a88308c3d9b120e27363b3412a49b  NxNow-iOS.ipa
+a75804332742405ddfba070bc528fb63708662d471b3e9b8038a82cc0d394738  NxNow-Android.apk
+935937bbd370e57bfaca30a518c791c6c83321b6709d644467ed21efa3d3303e  NxNow.nro
+08780791138106c86848d340daedecc548da89395e89fd3154c704742b367f39  NxNow-Switch2.nro
+62931db90e51db96e571de175ea32b160f356ed44194f8d12eda40fc0d4e1da1  NxNow-Knulli.zip
 ```

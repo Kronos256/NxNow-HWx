@@ -33,6 +33,7 @@ done
 run_cpp ice_candidate_pair_policy -Iextern/libpeer/src
 run_cpp builtin_pad_labels
 run_cpp select_combos
+run_cpp face_button_swap
 run_cpp video_picture_fit
 run_cpp microphone_sdp app/src/webrtc/microphone_sdp.cpp
 run_cpp microphone_downmix

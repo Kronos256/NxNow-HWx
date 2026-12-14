@@ -83,12 +83,12 @@ void SettingsTab::BuildPreferencesPage()
 #if defined(NXNOW_MOBILE)
     // "Switch" keeps each letter on its button; "Xbox" swaps A/B and X/Y.
     controls->addView(MakeOptionRow("Swap A/B and X/Y",
-        "Swaps the A and B buttons, and X and Y, of a controller in hand. The touch controller keeps its letters.",
+        "Swaps the A and B buttons, and X and Y, of a controller in hand, in NxNow's menus and in games. The touch controller keeps its letters.",
         [this] { return draft_settings_.controller_layout == "Xbox" ? "Enabled" : "Disabled"; },
         [this](brls::View* view) { return ToggleControllerLayout(view); }));
 #else
     controls->addView(MakeOptionRow("Button mapping",
-        "Current mapping uses Xbox positions (A/B and X/Y swapped). Switch mapping matches the letters: A=A, B=B, X=X, Y=Y. L=LB, R=RB, ZL=LT, ZR=RT in both modes.",
+        "Current mapping uses Xbox positions (A/B and X/Y swapped, in NxNow's menus too). Switch mapping matches the letters: A=A, B=B, X=X, Y=Y. L=LB, R=RB, ZL=LT, ZR=RT in both modes.",
         [this] { return draft_settings_.controller_layout == "Switch" ? "Switch mapping" : "Xbox mapping"; },
         [this](brls::View* view) { return ToggleControllerLayout(view); }));
 #endif

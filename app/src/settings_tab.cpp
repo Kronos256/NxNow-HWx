@@ -1,6 +1,7 @@
 #include "settings_tab.hpp"
 
 #include "app_state.hpp"
+#include "input/face_button_swap.hpp"
 #include "localization.hpp"
 #include "stream_settings.hpp"
 #include "stream_settings_policy.hpp"
@@ -311,6 +312,7 @@ bool SettingsTab::SaveChanges(brls::View* view)
     draft_settings_ = saved_settings_;
     SetInterfaceLanguage(saved_settings_.interface_language);
     SetStreamDiagnosticsEnabled(saved_settings_.debug_diagnostics);
+    brls::Application::setSwapInputKeys(input::SwapsFaceButtons(saved_settings_.controller_layout));
 #if defined(NXNOW_MOBILE)
     nxnow::mobile::SetAvoidNotch(saved_settings_.avoid_notch);
 #endif

@@ -2,197 +2,137 @@
 
 <img src="resources/icon/nxnow-logo-original.png" alt="NxNow logo" width="240" />
 
-# V0.2k NxNow
+# NxNow
 
-### Your PC games. Your Nintendo Switch. Anywhere.
+### Your PC games. Your console, your phone, your TV. Anywhere.
 
-**A fresh way to enjoy GeForce NOW on Nintendo Switch.**
+**An unofficial GeForce NOW client, made for controllers.**
 
 **The best way to play WoW Forever on Nintendo Switch right now! Have fun!**
 
-**Now also on Nintendo Switch 2, iPhone, iPad, Android, Google TV and Knulli handhelds (experimental).**
+Nintendo Switch · Switch 2 · iPhone · iPad · Android · Google TV · Knulli handhelds
 
-Beautiful design · Multilingual experience · Controller-first navigation · Cloud gaming on the go
-
-[**Download NxNow**](https://github.com/kazar-root/NxNow/releases) · [**Report an issue**](https://github.com/kazar-root/NxNow/issues) · [**Discover LunaNX**](https://github.com/kazar-root/LunaNX)
+[**Download v0.3**](https://github.com/kazar-root/NxNow/releases/latest) · [**What's new**](CHANGELOG.md) · [**FAQ & Tips**](FAQ.md) · [**Report an issue**](https://github.com/kazar-root/NxNow/issues)
 
 </div>
 
 ---
 
-## What's new in v0.2l
+## What is NxNow?
 
-- **Picture format: fill the screen.** On iPhone, iPad, Android and Knulli, **Settings › Picture format** shows the whole picture with black bars (by default), **stretched** to fill the screen, or **zoomed** with the edges cut. Touch on the picture follows the format.
-- **Select shortcuts for controllers without sticks, on every device.** In **Settings › Advanced options** (off by default), **Select + L1 / R1** click the sticks (**L3 / R3**), and **Select + D-pad** gives the game the real D-pad while **D-pad as left stick** is on. Their names follow the controller in hand: **View + LB / RB** on Xbox, **Share** (**Create**) **+ L1 / R1** on PlayStation, **− + L / R** on Switch. A quick **Select** alone still reaches the game.
-- **Knulli fixed and tested on an RG35XX Plus.** The first **`NxNow-Knulli.zip`** of v0.2k did not start; the new one does, at **540p and 30 FPS** by default (720p and 1080p stay in Settings). **A / B / X / Y** follow the printed letters, **Settings › Interface size** goes up to 150 %, and the top bar shows the Wi-Fi signal. See [Knulli](#knulli-anbernic-handhelds-experimental).
+NxNow plays the PC games of your **GeForce NOW** account on devices that have no GeForce NOW app, or none made for a controller: **Nintendo Switch and Switch 2**, **Anbernic handhelds running Knulli**, and also **iPhone, iPad, Android and Google TV**. Games come from Steam, EA, Battle.net and the other stores GeForce NOW supports.
 
-**The application identifies this release as 0.2.11 on every device.**
+- **A console-style interface**, purple and made for the controller: your library, the catalog, favorites and search.
+- **The purple keyboard** to type in games and launchers, with the controller or your fingers.
+- **On phones and tablets**, an on-screen controller, plus mouse and touch modes for launchers.
+- **Sign-in with a QR code**, a clear queue screen and an optional performance HUD.
+- **8 languages**: English, French, Spanish, Italian, Polish, Russian, Ukrainian and Simplified Chinese.
 
-> **Have fun!**
+> You need an NVIDIA account with GeForce NOW access, and the games in your own store accounts. NxNow does not include games or subscriptions.
 
-## What's new in v0.2k
+## Which file do I need?
 
-**New controller shortcuts, the same on every device.**
-
-| Switch, Switch 2 | Other controllers (iPhone, iPad, Android, TV) | Action |
+| Your device | Download | You also need |
 | --- | --- | --- |
-| **+ and −** together, then let go | **Menu + View** (**Start + Select**) | Open or close the purple keyboard (in World of Warcraft, the chat) |
-| **Hold + and −** for 5 seconds | **Hold Menu + View** for 5 seconds | Leave the game and return to NxNow |
+| Nintendo Switch, Switch OLED, Switch Lite | **`NxNow.nro`** | The Homebrew Menu (hbmenu) |
+| Nintendo Switch 2 | **`NxNow-Switch2.nro`** | A Switch 2 homebrew environment, such as KaiHEN with the Homebrew Menu |
+| iPhone, iPad (iOS 15 or later) | **`NxNow-iOS.ipa`** | AltStore or Sideloadly |
+| Android phone or tablet, Google TV, Android TV (Android 7.0 or later) | **`NxNow-Android.apk`** | Nothing else |
+| Anbernic handheld with the H700 chip, running Knulli (experimental) | **`NxNow-Knulli.zip`** | Knulli |
+
+Every file is in the **[latest release](https://github.com/kazar-root/NxNow/releases/latest)**. An update installs over the previous version and keeps your account and settings.
+
+## Install
+
+### Nintendo Switch
+
+1. Copy **`NxNow.nro`** to **`sdmc:/switch/NXNow/NxNow.nro`**.
+2. Start the Homebrew Menu in **application mode** (hold **R** while launching an installed game), then open NxNow. Application mode gives NxNow the memory it needs to stream.
+
+### Nintendo Switch 2
+
+1. Copy **`NxNow-Switch2.nro`** to **`sdmc:/switch/NXNow/NxNow.nro`**. Keep only one NxNow NRO in that folder.
+2. Start NxNow from the Homebrew Menu.
+
+The Switch 2 version streams up to 1080p at 60 FPS. HOME Menu shortcuts are only available on Switch, Switch OLED and Switch Lite.
+
+### iPhone and iPad
+
+1. Install **`NxNow-iOS.ipa`** with **AltStore** or **Sideloadly**, which sign it with your own Apple ID.
+2. With a free Apple ID, refresh it every 7 days.
+
+### Android and Google TV
+
+1. Open **`NxNow-Android.apk`** on the device. On a TV, copy it with a USB drive and a file manager, or with an app such as *Send Files to TV* or *Downloader*.
+2. Allow the app you opened it with to install apps. If Play Protect warns you, choose **Install anyway**.
+
+The same file works on phones, tablets, Google TV and Android TV. On a TV, the remote moves through the menus and you play with a Bluetooth controller; an Ethernet cable gives the steadiest picture.
+
+### Knulli (Anbernic handhelds, experimental)
+
+1. Unzip **`NxNow-Knulli.zip`** into the **`ports`** folder of your Knulli card (`/userdata/roms/ports`, or `\\KNULLI\share\roms\ports` over the network). You get `NxNow.sh`, `nxnow` and `images`. You can also put the zip in PortMaster's `autoinstall` folder.
+2. In Knulli, open **Game settings › Update gamelists**, then start **NxNow** from **Ports**.
+
+Tested on an **RG35XX Plus**, at 540p and 30 FPS. The other H700 models (RG35XX H and SP, RG34XX, RG40XX H/V, RG CubeXX, RG28XX…) are untested: your feedback is welcome in the [issues](https://github.com/kazar-root/NxNow/issues), with the port's `nxnow/log.txt` file. **Settings › Quit NxNow** returns to Knulli.
+
+### Then sign in and play
+
+1. In NxNow, select the profile icon and scan the QR code with your phone to sign in to NVIDIA.
+2. Choose a game in your library or the catalog, pick the store where you own it, and play.
+
+## Controls
+
+### In-game shortcuts
+
+| Switch | Other controllers | Action |
+| --- | --- | --- |
+| **+ and −** | **Menu + View** (**Start + Select**) | Open or close the purple keyboard (in World of Warcraft, the chat) |
+| **Hold + and −** for 5 seconds | **Hold Menu + View** for 5 seconds | Leave the game |
 | **L + R + −** | **LB + RB + View** | Show or hide the performance HUD |
+| **L3 + R3** | **L3 + R3** | Switch between gamepad and mouse & keyboard modes |
 
-- **The purple keyboard in the menus.** The searches of the library and the catalog now open the purple keyboard, for the controller or your fingers. The library filters as you type; press **+** (**Menu**) or the keyboard's **Search** key, and the first game found is selected, ready to be chosen with the controller.
-- With the keyboard open, **+** (**Menu**) alone sends and **−** (**View**) alone closes it, once let go. In the menus, **B** on an empty search, or **Back** on a TV remote, closes it too.
-- The four-button exit (**+ − ZL ZR**) and the 1.5-second hold on the touch controller are gone: hold **+ and −** (**Menu + View**) for 5 seconds instead, also on the touch controller.
-- **Every controller's Start and Select.** PlayStation **Options + Share** (**Create**), and the **Start + Select** of any Bluetooth controller, work like **+ and −**.
-- **Controllers without sticks.** On Android and Google TV, a Bluetooth pad with only a D-pad (Super Nintendo style) is now a real controller, no longer taken for a TV remote, so its **Start + Select** shortcuts work. The new **Settings › Advanced options › D-pad as left stick** gives the game its D-pad as the left stick; the menus and the purple keyboard keep the D-pad.
-- **New: NxNow for Knulli (experimental).** Anbernic handhelds with the H700 chip running Knulli get their own build, **`NxNow-Knulli.zip`**: a port that appears in **Ports** with its picture and description. See [Knulli](#knulli-anbernic-handhelds-experimental).
+In mouse & keyboard mode, the left stick moves the pointer, **ZR / ZL** (**RT / LT**) click, the D-pad gives the arrow keys and **−** (**View**) is Escape.
 
-**The application identifies this release as 0.2.10 on every device.**
+### The purple keyboard
 
-> **Have fun!**
+| Switch | Other controllers | Action |
+| --- | --- | --- |
+| **D-pad** or **left stick** | **D-pad** or **left stick** | Move between keys |
+| **A** / **B** | **A** / **B** | Type / delete |
+| **X** / **Y** | **X** / **Y** | Space / capitals |
+| **L3** | **L3** | Symbols (@#&) |
+| **+** / **−** alone | **Menu** / **View** alone | Send Enter / close |
+| **L / R** alone | **LB / RB** alone | Opacity |
+| **ZL / ZR** alone | **LT / RT** alone | Size |
 
-## What's new in v0.2j
+On a touchscreen, and on the Switch in handheld mode, tap the keys. Hold the line of text or the keyboard's edge for 3 seconds, then drag, to move it.
 
-**Your network in the top bar, on phones, tablets and TVs.** Before, the library's top bar showed grey bars and a dash on iPhone, iPad, Android and Google TV. It now shows **Wi-Fi**, **LAN** or the mobile network (**5G**, **4G**…), with the signal's bars.
+### On a touchscreen
 
-- **On Android and Google TV**, the bars show the Wi-Fi or mobile signal strength.
-- **On iPhone and iPad**, the bars come from iOS's own status bar. Apple gives apps no signal strength, so if your iOS doesn't provide the bars, only the network's name is shown.
+On iPhone, iPad and Android phones and tablets, the on-screen controller appears once the game is on screen, and steps aside while a controller is connected.
 
-Switch and Switch 2 are unchanged. **The application identifies this release as 0.2.9 on every device.**
+| On screen | Action |
+| --- | --- |
+| **Controller button** (top) | Show or hide the on-screen controller |
+| **Hold the controller button** | Move, resize or hide each control |
+| **ABC** | Open or close the purple keyboard |
+| **Mouse** | The left stick moves the pointer, **RT / LT** click, and a tap clicks where you touch |
+| **Touch** | The whole screen clicks where you touch, for launchers and sign-in screens |
+| **Hold Menu + View** (5 seconds) | Leave the game |
 
-> **Have fun!**
+## Settings worth knowing
 
-## What's new in v0.2i
+- **Quality profiles.** Choose a profile in **Settings** or from a game's **Next stream** panel. Advanced options set the resolution, frame rate, bitrate, codec and server. They apply to your next game.
+- **Swap A/B and X/Y** (on Switch, **Button mapping**). It swaps the buttons in the menus, on the purple keyboard and in your games, to match your controller.
+- **Controllers and handhelds without sticks** (**Settings › Advanced options**). **D-pad as left stick** moves the left stick with the D-pad. **Select + L1 / R1** click the sticks (L3 / R3), and **Select + D-pad** gives the game the real D-pad.
+- **Picture format** (iPhone, iPad, Android, Knulli). Show the whole picture with black bars, **stretched** to fill the screen, or **zoomed** with the edges cut.
+- **Languages.** The interface follows your device's language or your choice, and NxNow asks GeForce NOW for the same language in games when they support it.
 
-**A new keyboard on every device, and World of Warcraft follows your button setting.** On **Switch, Switch 2, iPhone, iPad, Android and Google TV**.
+### Microphone
 
-- **The purple keyboard, everywhere.** **ZR + R3** (**RT + R3** on other controllers) now opens NxNow's own keyboard over the game, on every device. It replaces the Switch keyboard. Move with the D-pad or the left stick. **A** types, **B** deletes, **X** adds a space, **Y** switches capitals and **L3** shows the symbols (@#&). **+** (**Menu**) sends Enter and **−** (**View**) closes it. Only the characters your game's keyboard layout can type are shown, so an AZERTY game gets an AZERTY keyboard.
-- **Make it yours.** **L / R** (**LB / RB**) change its opacity and **ZL / ZR** (**LT / RT**) its size, right in the game. They are also in **Settings › Advanced options › Virtual keyboard** and are kept for next time.
-- **Type with your fingers.** On a touchscreen, and on the Switch in handheld mode, a key types as soon as your finger lands on it. Hold the line of text or the keyboard's edge for **3 seconds** (a purple bar fills), then drag it anywhere: it stays there.
-- **World of Warcraft follows your setting.** A/B and X/Y are no longer swapped by force in WoW: **Button mapping** on Switch, and **Swap A/B and X/Y** on phones, tablets and TVs, now decide in every game, WoW included. The right choice depends on your controller.
-- **A nicer touch-controller editor.** Hold the controller button at the top of the screen: a purple window sets the size and opacity of each control with sliders and round − / + buttons. It no longer moves when you change the size, a 3-second hold moves it, and it has its own size and opacity (**This window**).
-
-**The application identifies this release as 0.2.8 on every device, Switch and Switch 2 included.**
-
-> **Have fun!**
-
-## What's new in v0.2h
-
-**Smoother streaming on every device: Switch, Switch 2, iPhone, iPad, Android and Google TV.** **v0.2g and earlier versions have stream anomalies**: a lost video packet was never recovered, so the picture froze until the next full image, and Google TV and Android decoded the video on the processor, far too slowly for most TVs. Please update every device.
-
-- **Lost packets come back.** The server resends lost video packets on a separate repair stream, which NxNow now reads on every device: a lost packet no longer freezes the picture until the next full image.
-- **Fewer lost packets, especially on Wi-Fi.** The server spreads each picture's packets over time, the stream starts at a moderate bitrate and climbs as far as the connection allows, and missing packets are asked for again the way the official apps do.
-- **Hardware video decoding on Google TV and Android.** The video chip decodes the stream and shows each picture directly, without copies, instead of the processor. If a chip cannot show the picture, NxNow switches back to the processor by itself. Wi-Fi stays at full speed during a game (no power saving or background scans), and the video chip is no longer reset after a lost picture.
-- **Lighter video on iPhone and iPad.** Decoded pictures go straight to the screen instead of being copied through memory.
-- **Quit a game with the controller.** On a phone, tablet or TV, hold **View + Menu** (**Select + Start** on other controllers) for **4 seconds** to end the GeForce NOW session.
-- **Your microphone on a TV, phone or tablet**: a headset or USB microphone plugged into the device is used for voice chat when the Microphone setting is on.
-- **No more Switch names on phones, tablets and TVs**: the setting is now **Swap A/B and X/Y**, and help screens name your controller's buttons. The stats overlay no longer shows a battery level on a TV.
-
-**The application identifies this release as 0.2.7 on every device, Switch and Switch 2 included.**
-
-> **Have fun!**
-
-## What's new in v0.2g
-
-**NxNow arrives on Android phones, tablets and Google TV**, and the iPhone and iPad version gets much smoother. **Nothing changes on Switch and Switch 2**: the v0.2g release includes their v0.2f files unchanged.
-
-- **NxNow on Android and Google TV.** One file, **`NxNow-Android.apk`**, for phones, tablets, Google TV and Android TV (Android 7.0 or later), with the same on-screen controller as on iPhone. On a TV, the remote moves through the menus and a Bluetooth controller plays. See [Android and Google TV](#android-and-google-tv).
-- **Smoother video on iPhone and iPad.** The device's video chip now decodes the stream.
-- **Choose your video codec on iPhone and iPad.** **Settings › Video codec**: **AV1** (default), **H.265** or **H.264**. AV1 needs an iPhone 15 Pro or later, or an iPad with an M3 chip or newer; other devices switch to H.265 by themselves, and H.264 is the last resort.
-- **No more frozen picture on sign-in pages**, **clean sound** without clicks, and **a normal volume** (a percentage, 100 % by default) on phones and tablets.
-- **Clean picture edges.** The sides of the picture stay black instead of showing stretched pixels.
-- **Mouse mode by default** on a phone or tablet without a controller, ready for launcher sign-in.
-- **View and Menu are separate buttons** on the on-screen controller: move, resize or hide each one on its own. **A quick tap on View now reaches the game**, for example to open Diablo's map.
-
-**The iPhone, iPad and Android versions identify this release as 0.2.6.** The Switch NROs remain 0.2.5 (v0.2f).
-
-> **Have fun!**
-
-## What's new in v0.2f
-
-**New platforms: Nintendo Switch 2, iPhone and iPad, with Android coming next**, plus **microphone support**.
-
-- **NxNow now runs on Nintendo Switch 2.** Download **`NxNow-Switch2.nro`** for a Switch 2. **`NxNow.nro`** remains the version for Switch, Switch OLED and Switch Lite. See [Nintendo Switch 2](#nintendo-switch-2) for installation and differences.
-- **NxNow on iPhone and iPad, with a virtual gamepad.** The phone and tablet version adds an on-screen controller: **play GeForce NOW games without a controller, using only your touchscreen**, in addition to the Switch version! A Bluetooth or USB controller works too: the on-screen one steps aside while it is connected. See [iPhone and iPad](#iphone-and-ipad) and [On a touchscreen](#on-a-touchscreen).
-- **Android is next.** The Android version, with the same on-screen controller, is coming in a next update.
-- **A touch controller you can make your own.** Xbox layout with two sticks, D-pad, A B X Y, bumpers, triggers, View and Menu. Hold the small controller button at the top of the screen to move, resize or hide each control. Size, opacity and the buttons at the top are also in **Settings › Advanced options**.
-- **Sign in to launchers by touch.** The **Mouse** and **Touch** buttons at the top of the screen turn your finger into the mouse, for the EA app, Battle.net and other launchers, and **ABC** opens your phone's keyboard to type.
-- **Talk in your games with a microphone.** On Switch, connect a headset with a microphone to the console; on a phone or tablet, its own microphone or headset is used. Then set **Settings › Advanced options › Controls & audio › Microphone** to **Enabled**. Your voice is sent to the game from the next launch. See [Microphone](#microphone).
-- **The microphone is off by default.** Nothing is captured until you turn it on, and only while a game is streaming. Every version includes it.
-
-All the improvements from v0.2e are included. **The application and hbmenu identify this release as 0.2.5.**
-
-> **Have fun!**
-
-## What's new in v0.2e
-
-A small visual update with a **new logo for the application** and a clearer launch screen.
-
-- **New NxNow V3 app icon.** Used in hbmenu, at startup, during loading and as the temporary image placeholder. The GitHub page now uses the same logo.
-- **Consistent cloud branding.** The cloud-only **NxNow Externe** logo appears in the app headers, including game details, game launch, sign-in and stream status. **NxNow is written in white** beside the logo in the menu, details, launch and stream-status headers.
-- **A more compact menu logo.** Its 54 × 54 size matches the navigation buttons.
-- **Long game titles stay in their space.** Launch titles use at most two lines, with a smaller font when needed and an ellipsis for exceptionally long names, keeping the instructions and cancel button clear.
-- **New screenshots from a real Switch.** See the updated library, game launch, in-game chat, performance HUD, language selection and settings below.
-
-All the keyboard and streaming improvements from v0.2d are included. **The application and hbmenu identify this release as 0.2.4.**
-
-## What's new in v0.2d
-
-This update fixes the problems reported by players after v0.2c. **Thank you all for your valuable feedback and your precious help!**
-
-- **Battle.net sign-in works with the on-screen keyboard.** In Mouse & Keyboard Mode, **ZR + R3** now opens a plain keyboard. It no longer submits the empty email or password form on its own. See the [FAQ](FAQ.md) for the step-by-step sign-in guide.
-- **No more "controller disconnected" messages when typing.** Opening or closing the keyboard no longer makes games think the controller was unplugged. This removes Diablo IV's *"Please reconnect your controller"* and World of Warcraft's *Xbox 360 Controller / Input controller #1 connected/disconnected* chat messages.
-- **ZR + R3 also closes the keyboard.** Press the same shortcut again to close it. What you have already typed stays in the text field.
-- **Sharp pictures for games added from the catalog.** Their library background is now loaded in high definition, and their vertical cover fills the whole card in the library.
-- **Catalog and Library buttons** at the top of the screen no longer touch each other.
-
-> **Have fun, everyone!**
-
-## What's new in v0.2c
-
-- **Even more stable streaming, especially in demanding games such as Counter-Strike 2.** NxNow now absorbs the large bursts of data that heavy scenes send at once, instead of losing part of them over Wi-Fi.
-- **Much better 60 FPS.** Pictures are no longer skipped in pairs when they arrive slightly bunched up, which removes the judder and the apparent FPS drops at 60 FPS.
-- **Smarter recovery from lost packets.** When a packet goes missing, NxNow waits just long enough for GeForce NOW to resend it (based on your measured connection delay) instead of freezing the picture. There is no extra delay when nothing is lost.
-- **New *Diagnostics* option** in Settings › Controls & audio, to save a detailed stream log when reporting a problem.
-
-> **Recommended settings:** a maximum bitrate of **20 Mbps** gives the best balance of image quality and stability, at 30 or 60 FPS. On Wi-Fi, stay close to your router and prefer 5 GHz.
-
-## What's new in v0.2b
-
-- **Most popular games.** The catalog has a new *Most popular games* view, ranked by GeForce NOW's own popularity ranking (sign-in required). Also available from the main menu.
-- **Add or remove games from your library.** The page of any game in your library now offers *Remove from my library*, next to *I own this game* in the catalog. Games you added in NxNow are deleted; games from your GeForce NOW account are hidden in NxNow and can be added back from the catalog at any time.
-- **Fully working on-screen keyboard.** Every character, including digits, symbols and accents, now arrives exactly as typed in chats and text fields. NxNow automatically follows your console's keyboard layout (AZERTY, QWERTY, QWERTZ…) and sets the cloud PC to match.
-- **Smoother audio and video streams.** Improved handling of the audio and video streams: the picture now catches up instantly after a network or decoding hiccup, so fast-paced games such as Counter-Strike 2 stay responsive.
-- **Faster catalog browsing.** Game thumbnails you have already seen show up instantly, using a small, strictly limited amount of memory.
-- **Purple and white paging buttons** that match the NxNow look.
-
-> If the stream still stutters and the sound crackles, check your Wi-Fi first: get closer to your router and prefer 5 GHz.
-
----
-
-## Meet NxNow
-
-**NxNow brings your GeForce NOW gaming experience to Nintendo Switch.** Play compatible PC games from your connected library through an unofficial homebrew client, with an interface carefully designed for the console.
-
-I wanted NxNow to feel like more than a streaming launcher. That's why I've put particular care into the details: a distinctive purple visual identity, smooth controller-friendly navigation, rich game artwork, useful in-game controls, and thoughtful touches throughout the experience. **My goal is simple: give you a cloud gaming experience that feels unique, intuitive, and genuinely enjoyable to use.**
-
-Whether you're exploring your library, launching a game, waiting for a server, or playing, I hope the design and attention to detail will make you smile.
-
-## Why you'll love it
-
-- **Designed for Switch.** A native, purple-themed interface tailored to the console's 720p display, with rich game covers and a clean layout.
-- **Multilingual by design.** Console-language-aware UI, including French translation, with localized game descriptions when available from GeForce NOW.
-- **Your games in one place.** Browse your GeForce NOW library and catalog, search for titles, organize favorites, and select supported storefronts or launchers.
-- **A more personal experience.** Discover free-to-play titles, explore game details, and fine-tune your streaming profile, audio, server, and controls.
-- **Made for real gameplay.** Gamepad support, a controller-based mouse and keyboard mode, an on-screen keyboard you can move and resize, and USB keyboard/mouse support where available.
-- **Helpful little details.** A streamlined sign-in flow using a QR code, animated loading screens, a clear queue experience, and an optional in-game performance HUD.
-- **Quick access.** Create a HOME menu shortcut for a game using the built-in shortcut feature, subject to its installation requirements (Switch, Switch OLED and Switch Lite).
-
-**Compatible titles can include games launched through Steam, EA, Battle.net, and other GeForce NOW-supported services.** Game access still depends on your account, game ownership or entitlement, region, and GeForce NOW availability.
+Turn on **Settings › Advanced options › Controls & audio › Microphone**, save, then choose the default microphone in your game's voice-chat options. On Switch, connect a headset to the console; on a phone, tablet or TV, allow NxNow to use the microphone when asked.
 
 ## Screenshots
-
-Original captures from a Nintendo Switch, showing the new design and existing gameplay tools. These captures were taken on 0.2.3, before the final v0.2e header-logo and white-label adjustments.
 
 <table>
 <tr>
@@ -209,138 +149,13 @@ Original captures from a Nintendo Switch, showing the new design and existing ga
 </tr>
 </table>
 
-### Type in games and keep an eye on performance
-
 <img src="docs/screenshots/v0.2e/in-game-chat-performance.jpg" alt="World of Warcraft gameplay with hello world typed in chat and the NxNow FPS, bitrate, ping, battery and input-mode HUD" width="780" />
 
-Type in a game's chat or text fields with NxNow's purple keyboard (the Switch keyboard until v0.2h, shown below). **+ and −** together open or close it; **L3 + R3** switches between gamepad and mouse/keyboard modes. Hold **L + R** and press **−** to show or hide the performance HUD with FPS, bitrate, ping, battery level and the current input mode.
+## Help
 
-<img src="docs/screenshots/05-virtual-keyboard.jpg" alt="The Switch virtual keyboard open over an EA sign-in text field" width="780" />
-
-The same keyboard can be used in supported launcher sign-in fields. In mouse/keyboard mode, select the field with the left stick and ZR, then open the keyboard with **+ and −**. See the [FAQ & Tips](FAQ.md) for the complete guide.
-
-### From the library to gameplay
-
-<img src="docs/screenshots/v0.2e/world-of-warcraft-loading.jpg" alt="World of Warcraft Forever retrieving server information while streamed to Nintendo Switch" width="780" />
-
-### Performance settings and languages
-
-Choose your streaming profile in **Settings** or from a game's **Next stream** panel. Advanced options let you adjust resolution, frame rate, bitrate, codec and server location. Settings are saved automatically and apply to your next game session.
-
-The interface supports **English, Simplified Chinese, Spanish, Russian, Italian, French, Polish and Ukrainian**, plus automatic selection from your console language. The separate **Game language** preference can follow NxNow or request another supported language; availability depends on the game and GeForce NOW.
-
-## Get started
-
-1. Download **`NxNow.nro`** or the SD package from the [latest Releases](https://github.com/kazar-root/NxNow/releases).
-2. Copy `NxNow.nro` to `sdmc:/switch/NXNow/NxNow.nro`.
-3. Launch **hbmenu in application mode** (hold **R** while launching an installed game), then open NxNow. Application mode provides the memory needed for streaming.
-4. Connect your Switch to the internet. Select the profile icon in NxNow and scan the QR code using your phone to sign in to NVIDIA.
-5. Explore your library or the GeForce NOW catalog, select the appropriate storefront for games you own, and start playing.
-
-NxNow keeps its account-related local data and settings in `sdmc:/switch/NXNow/`. To update, replace the NRO while preserving that folder.
-
-### Nintendo Switch 2
-
-NxNow has a separate Switch 2 build. It needs a Switch 2 homebrew environment that runs Switch 2 NROs in application mode, such as KaiHEN title takeover with the Homebrew Menu.
-
-1. Download **`NxNow-Switch2.nro`** (not `NxNow.nro`, which is for Switch, Switch OLED and Switch Lite).
-2. Copy it to `sdmc:/switch/NXNow/NxNow.nro`. Keep only one NxNow NRO in that folder.
-3. Start NxNow from the Homebrew Menu and sign in as above.
-
-Differences from the Switch version:
-
-- Video is decoded by the console's CPU and drawn with Vulkan. The **Quality** profile streams in 1080p at 60 FPS.
-- The interface follows the console's display: 1080p in handheld mode, and the TV output when docked.
-- HOME Menu shortcuts are not available: installing them needs Atmosphère's signature patches.
-
-### iPhone and iPad
-
-NxNow for iPhone and iPad (iOS 15 or later) is distributed as an unsigned **`NxNow-iOS.ipa`**, outside the App Store.
-
-1. Download **`NxNow-iOS.ipa`** from the [latest Releases](https://github.com/kazar-root/NxNow/releases).
-2. Install it with a sideloading tool that signs apps with your own Apple ID, such as **AltStore** or **Sideloadly**.
-3. Open NxNow and sign in to NVIDIA as on the Switch.
-
-With a free Apple ID, apps installed this way must be refreshed every 7 days.
-
-### Android and Google TV
-
-NxNow for Android (7.0 or later) is distributed as **`NxNow-Android.apk`**, outside the Play Store. The same file works on phones, tablets, Google TV and Android TV, in 64-bit and 32-bit.
-
-1. Download **`NxNow-Android.apk`** from the [latest Releases](https://github.com/kazar-root/NxNow/releases). On a TV, copy it with a USB drive and a file manager, or with an app such as *Send Files to TV* or *Downloader*.
-2. Open it and allow that app to install unknown apps when Android asks. If Play Protect warns you, choose **Install anyway**.
-3. Open NxNow and sign in to NVIDIA as on the Switch.
-
-On a TV, NxNow appears on the home screen with its banner. The remote moves through the menus and **Back** goes back; play with a Bluetooth controller. **Menu + View** (**Start + Select**) opens NxNow's purple keyboard to type in a game, and holding them for 5 seconds ends the session. The on-screen controller and the **Screen notch** option are not shown on a TV. An Ethernet cable gives the steadiest picture; on Wi-Fi, the quality of your network decides how many packets are lost.
-
-Updates install over the previous version and keep your account and settings.
-
-### Knulli (Anbernic handhelds, experimental)
-
-NxNow for Knulli runs on Anbernic handhelds with the Allwinner H700 chip (RG35XX Plus, RG35XX H, RG35XX SP, RG34XX, RG40XX H/V, RG CubeXX, RG28XX…). It is distributed as **`NxNow-Knulli.zip`**, a port for the **Ports** list. **It has been tested on an RG35XX Plus** (540p at 30 FPS); the other models are untested: your feedback is welcome in the [issues](https://github.com/kazar-root/NxNow/issues).
-
-1. Download **`NxNow-Knulli.zip`** from the [latest Releases](https://github.com/kazar-root/NxNow/releases).
-2. Unzip it into the `ports` folder of your Knulli card (`/userdata/roms/ports`, or `\\KNULLI\share\roms\ports` over the network). You get `NxNow.sh`, the `nxnow` folder and `images`. You can also copy the zip into PortMaster's `autoinstall` folder and start PortMaster.
-3. In Knulli, open **Game settings › Update gamelists**, then start **NxNow** from **Ports** and sign in to NVIDIA as on the Switch. NxNow's picture and description are added to the list the first time it starts.
-
-The H700 decodes the video with its processor, so the stream starts in the **Handheld** profile (540p, 30 FPS); **Smooth** is 540p at 60 FPS, and 720p and 1080p stay in Settings for handhelds that can decode them. **Settings › Picture format** fills the 4:3 screen: stretched, or zoomed with the sides cut (the whole picture, with black bars, by default). The handheld's controls work like a controller: **Start + Select** opens the purple keyboard, the only keyboard there, and holding them for 5 seconds ends the session. In **Settings › Advanced options**, **Select + L1 / R1** can click the sticks (L3 / R3) on a handheld without sticks, and **Select + D-pad** gives the game the real D-pad while the D-pad is the left stick; both are off by default and named after the controller in hand (View + LB / RB on an Xbox controller). **Settings › Quit NxNow** returns to Knulli. Your account and settings stay in `/userdata/system/.config/nxnow` when you update.
-
-### On a touchscreen
-
-On iPhone, iPad and Android phones and tablets, the on-screen controller appears once the game is on screen, and steps aside while a controller is connected. Without a controller, a game starts in **Mouse** mode, for launcher sign-in. View and Menu are separate controls: move, resize or hide each one on its own.
-
-| On screen | Action |
-| --- | --- |
-| **Controller button** (top) | Show or hide the on-screen controller |
-| **Hold the controller button** | Move, resize or hide each control |
-| **ABC** | Open or close the purple keyboard |
-| **Mouse** | The left stick moves the pointer, **RT / LT** click, and a tap on the game clicks where you touch. Tap again for the controller |
-| **Touch** | The controller hides and the whole screen clicks where you touch, for launchers and sign-in screens. Tap again for the controller |
-| **Hold Menu + View** (5 seconds) | Leave the game |
-
-**Settings › Advanced options** also has the controller's size and opacity, the purple keyboard's size and opacity, the keyboard button, and **Screen notch**: **Avoid it** keeps the app and the game clear of the notch, **Full screen** uses the whole screen.
-
-### Microphone
-
-1. On Switch, connect a headset with a microphone to the console: to the headphone jack, or a USB headset. On a phone or tablet, its own microphone or a plugged-in headset is used; on a TV, plug in a USB or Bluetooth headset or microphone.
-2. In NxNow, open **Settings › Advanced options › Controls & audio**, set **Microphone** to **Enabled**, then save. On a phone, tablet or TV, allow NxNow to use the microphone when asked.
-3. Launch your game. In its voice-chat options, choose the default microphone.
-
-Voice chat works in games that support it. If the headset is connected after the game starts, NxNow detects it within a few seconds.
-
-By default, NxNow follows your console language for its interface and requests the same language from GeForce NOW when launching a game. A manual language choice takes priority; the game must support the requested language and may retain its own language settings.
-
-### In-game shortcuts
-
-| Controls | Action |
-| --- | --- |
-| **L3 + R3** | Switch between gamepad and mouse/keyboard modes |
-| **+ and −** | Open or close the purple keyboard |
-| **Hold + and −** (5 seconds) | Leave the game and return to NxNow |
-| **L + R + −** | Show or hide the streaming performance HUD |
-| **Left stick** (mouse mode) | Move the pointer |
-| **ZR / ZL** (mouse mode) | Left / right click |
-| **D-pad** (mouse mode) | Keyboard arrow keys |
-| **−** (mouse mode) | Escape |
-
-With a controller on iPhone, iPad, Android or a TV, the same shortcuts use your controller's names: **Menu + View** (**Start + Select**) opens the keyboard, **hold Menu + View** for 5 seconds leaves the game, **LB + RB + View** shows the HUD, and **RT / LT** click in mouse mode.
-
-### The purple keyboard
-
-| Switch | Other controllers | Action |
-| --- | --- | --- |
-| **D-pad** or **left stick** | **D-pad** or **left stick** | Move between keys |
-| **A** / **B** | **A** / **B** | Type / delete |
-| **X** / **Y** | **X** / **Y** | Space / capitals |
-| **L3** | **L3** | Symbols (@#&) |
-| **+** / **−** alone | **Menu** / **View** alone | Send Enter / close, once let go |
-| **+ and −** | **Menu + View** | Open or close |
-| **L / R** alone | **LB / RB** alone | Opacity |
-| **ZL / ZR** alone | **LT / RT** alone | Size |
-
-On a touchscreen, and on the Switch in handheld mode, tap the keys. Hold the line of text or the keyboard's edge for 3 seconds, then drag, to move it.
-
-ℹ️ Questions about sign-in, keyboards, 60 FPS or connection tips? See the **[FAQ & Tips](FAQ.md)**.
+- **[FAQ & Tips](FAQ.md)**: signing in to Steam, EA and Battle.net, typing in games, 60 FPS, connection tips, controllers without sticks, Knulli.
+- **[What's new](CHANGELOG.md)**: every version's changes.
+- **[Report an issue](https://github.com/kazar-root/NxNow/issues)**: include your NxNow version, device, game and store, and the steps to reproduce. Never share passwords, access tokens, session files or console keys.
 
 ## A project made with passion
 

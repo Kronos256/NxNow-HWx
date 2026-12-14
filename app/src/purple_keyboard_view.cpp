@@ -6,6 +6,7 @@
 
 #include "purple_keyboard_view.hpp"
 
+#include "input/face_button_swap.hpp"
 #include "input/game_keyboard.hpp"
 #include "localization.hpp"
 #include "nanovg_canvas.hpp"
@@ -352,11 +353,15 @@ class PurpleKeyboardView final : public brls::Box
                                     : Tr("Keyboard opacity") + "  " + std::to_string(std::lround(opacity_ * 100)) + " %";
         else
 #if defined(NXNOW_MOBILE)
-            view.hint = "A  " + Tr("Type") + "    B  " + Tr("Delete") + "    X  " + Tr("Space") + "    Y  " + Tr("Shift") +
+            // The menus follow "Swap A/B and X/Y" through Borealis.
+            view.hint = input::FaceButtonsLegend(brls::Application::isSwapInputKeys(), Tr("Type"), Tr("Delete"),
+                            Tr("Space"), Tr("Shift")) +
                         "    L3  @#&\nMenu  " + Tr("Search") + "    View  " + Tr("Close") + "    LB / RB  " +
                         Tr("Opacity") + "    LT / RT  " + Tr("Size");
 #else
-            view.hint = "A  " + Tr("Type") + "    B  " + Tr("Delete") + "    X  " + Tr("Space") + "    Y  " + Tr("Shift") +
+            // The menus follow "Swap A/B and X/Y" through Borealis.
+            view.hint = input::FaceButtonsLegend(brls::Application::isSwapInputKeys(), Tr("Type"), Tr("Delete"),
+                            Tr("Space"), Tr("Shift")) +
                         "    L3  @#&\n+  " + Tr("Search") + "    -  " + Tr("Close") + "    L / R  " + Tr("Opacity") +
                         "    ZL / ZR  " + Tr("Size");
 #endif

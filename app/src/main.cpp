@@ -28,6 +28,7 @@
 #include <utility>
 
 #include "main_activity.hpp"
+#include "input/face_button_swap.hpp"
 #include "app_paths.hpp"
 #include "cover_image_cache.hpp"
 #include "gfn_client.hpp"
@@ -235,6 +236,8 @@ int main(int argc, char* argv[])
         nxnow::mobile::SetAvoidNotch(startup_settings.avoid_notch);
 #endif
         nxnow::ui::InitializeThemeAndFonts();
+        // "Swap A/B and X/Y" ("Xbox mapping" on the Switch) also swaps the menus.
+        brls::Application::setSwapInputKeys(nxnow::input::SwapsFaceButtons(startup_settings.controller_layout));
         AppendBootLog("boot: window created");
 #ifdef __SWITCH2__
         AppendSwitch2DisplayLog();
