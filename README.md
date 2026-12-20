@@ -12,7 +12,7 @@
 
 Nintendo Switch · Switch 2 · iPhone · iPad · Android · Google TV · Knulli handhelds
 
-[**Download v0.3b**](https://github.com/kazar-root/NxNow/releases/latest) · [**What's new**](CHANGELOG.md) · [**FAQ & Tips**](FAQ.md) · [**Report an issue**](https://github.com/kazar-root/NxNow/issues)
+[**Download v0.3c**](https://github.com/kazar-root/NxNow/releases/latest) · [**What's new**](CHANGELOG.md) · [**FAQ & Tips**](FAQ.md) · [**Report an issue**](https://github.com/kazar-root/NxNow/issues)
 
 </div>
 
@@ -25,7 +25,7 @@ NxNow plays the PC games of your **GeForce NOW** account on devices that have no
 - **A console-style interface**, purple and made for the controller: your library, the catalog, favorites and search.
 - **The purple keyboard** to type in games and launchers, with the controller or your fingers.
 - **On phones and tablets**, an on-screen controller, plus mouse and touch modes for launchers.
-- **Sign-in with a QR code**, a clear queue screen and an optional performance HUD.
+- **Sign-in with a QR code or verification link**, a clear queue screen and an optional performance HUD.
 - **8 languages**: English, French, Spanish, Italian, Polish, Russian, Ukrainian and Simplified Chinese.
 
 > You need an NVIDIA account with GeForce NOW access, and the games in your own store accounts. NxNow does not include games or subscriptions.
@@ -77,7 +77,7 @@ Tested on an **RG35XX Plus**, at 540p and 30 FPS. The other H700 models (RG35XX 
 
 ### Then sign in and play
 
-1. In NxNow, select the profile icon and scan the QR code with your phone to sign in to NVIDIA.
+1. In NxNow, select the profile icon and scan the QR code with your phone to sign in to NVIDIA, or enter the displayed code at the verification link. On iPhone, iPad and Android, select **Copy code** and **Open sign-in link**. On Google TV and Android TV, the remote can select these actions, and the QR code and link can also be used on another device.
 2. Choose a game in your library or the catalog, pick the store where you own it, and play.
 
 ## Controls

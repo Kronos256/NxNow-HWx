@@ -20,6 +20,9 @@ bool EnterDataDirectory(std::string& error);
 // controller. Main thread only (asks Android the first time).
 bool IsTelevision();
 
+bool OpenUrl(const std::string& url);
+bool CopyToClipboard(const std::string& text);
+
 // A file bundled with the app (the Switch's RomFS), e.g. "certs/x.pem".
 // Empty when the file is missing. The data stays valid for the app's lifetime.
 std::string_view BundledFile(const char* path);

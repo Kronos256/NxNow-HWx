@@ -83,6 +83,16 @@ bool IsTelevision()
     return television;
 }
 
+bool OpenUrl(const std::string& url)
+{
+    return SDL_OpenURL(url.c_str());
+}
+
+bool CopyToClipboard(const std::string& text)
+{
+    return SDL_SetClipboardText(text.c_str());
+}
+
 bool StartTextInput()
 {
     SDL_Window* window = Window();

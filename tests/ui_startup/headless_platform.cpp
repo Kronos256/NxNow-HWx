@@ -1,5 +1,6 @@
 #include <borealis.hpp>
 #include <borealis/core/font.hpp>
+#include "platform/mobile_platform.hpp"
 #include <cassert>
 #include <cstring>
 #include <map>
@@ -9,6 +10,12 @@
 
 namespace startup_fixture
 {
+bool television = false;
+std::string copied_code;
+std::string opened_url;
+void SetTelevision(bool enabled) { television = enabled; }
+const std::string& CopiedCode() { return copied_code; }
+const std::string& OpenedUrl() { return opened_url; }
 struct Texture { int type, w, h; };
 std::map<int, Texture> textures;
 std::set<int> sampled_images;
@@ -158,6 +165,13 @@ class Platform final : public brls::Platform
 };
 }
 namespace brls { Platform* Platform::createPlatform() { return new startup_fixture::Platform(); } }
+
+namespace nxnow::mobile
+{
+bool IsTelevision() { return startup_fixture::television; }
+bool OpenUrl(const std::string& url) { startup_fixture::opened_url = url; return true; }
+bool CopyToClipboard(const std::string& text) { startup_fixture::copied_code = text; return true; }
+}
 
 // The external-boundary fixture also supports GNU --wrap in the Linux visual
 // matrix. Resolve its unused observation hooks for this macOS/native target.

@@ -49,6 +49,8 @@ add_executable(ui_startup headless_platform.cpp ui_startup.cpp
     "${ROOT}/app/src/qrcodegen.c"
     "${ROOT}/app/src/ui_action_guard.cpp"
     "${ROOT}/app/src/ui_helpers.cpp"
+    "${ROOT}/app/src/purple_keyboard_view.cpp"
+    "${ROOT}/app/src/input/game_keyboard.cpp"
     "${ROOT}/app/src/queue_view.cpp"
     "${ROOT}/app/src/stream_overlay_view.cpp"
     "${ROOT}/app/src/ui_theme.cpp"

@@ -36,12 +36,20 @@ class QrLoginDialog : public brls::Box
     void StartLogin();
     void CompleteLogin(const AuthSession& session);
     void SetQrCode(const std::string& url);
+    void ClearChallenge();
 
     LoginProvider provider_;
     const GfnClient& client_;
     brls::Label* status_label_ = nullptr;
     brls::Label* instruction_label_ = nullptr;
     brls::Label* user_code_label_ = nullptr;
+    brls::Label* verification_link_ = nullptr;
+    brls::ScrollingFrame* instruction_scroll_ = nullptr;
+    brls::Box* login_actions_ = nullptr;
+    ui::ActionRow* open_link_button_ = nullptr;
+    ui::ActionRow* copy_code_button_ = nullptr;
+    std::string verification_uri_;
+    std::string user_code_;
     ui::ActionRow* retry_button_ = nullptr;
     ui::ActionRow* cancel_button_ = nullptr;
     brls::Box* qr_space_ = nullptr;

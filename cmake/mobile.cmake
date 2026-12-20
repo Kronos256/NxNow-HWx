@@ -109,7 +109,7 @@ if (PLATFORM_IOS)
     add_executable(NxNow MACOSX_BUNDLE ${NXNOW_SOURCES} ${NXNOW_IOS_ASSETS})
     set_source_files_properties(${NXNOW_IOS_ASSETS} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
     set(NXNOW_IOS_BUNDLE_ID "io.github.kazar-root.nxnow" CACHE STRING "iOS bundle identifier")
-    set(NXNOW_IOS_BUILD_NUMBER "1" CACHE STRING "iOS build number (CFBundleVersion)")
+    set(NXNOW_IOS_BUILD_NUMBER "2" CACHE STRING "iOS build number (CFBundleVersion)")
     set_target_properties(NxNow PROPERTIES
         OUTPUT_NAME NxNow
         MACOSX_BUNDLE_INFO_PLIST "${CMAKE_SOURCE_DIR}/app/ios/Info.plist.in"

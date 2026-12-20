@@ -2,6 +2,10 @@
 
 What changed in each version of NxNow, newest first. Downloads are on the [Releases page](https://github.com/kazar-root/NxNow/releases).
 
+## v0.3c (0.3.2)
+
+- The sign-in screen shows the provider's verification link alongside the QR code. On iPhone, iPad and Android, copy the device code and open the link to paste it into the browser. On Google TV and Android TV, the remote can select both actions. A TV without a browser can use the QR code or the link and code on another device.
+
 ## v0.3b
 
 - **The right stick on A, B, X and Y, for controllers and handhelds without one.** In **Settings › Advanced options** (off by default), **Select + A / B / X / Y** push the right stick toward the button's place: the top button pushes it up, the bottom one down, the left and right ones sideways, and two buttons side by side make a diagonal. It moves the camera on an Anbernic or a Super Nintendo style pad. The name of **Select** follows the controller in hand (**View**, **Share**, **−**), and a quick **Select** alone still reaches the game.
