@@ -111,8 +111,6 @@ int main()
         assert(s.Text() == "azZz <");
         assert(s.Press(kMenu) == KeyboardAction::Submit);
         assert(s.Press(kView) == KeyboardAction::Close);
-        assert(s.Press(kLB) == KeyboardAction::MoreTransparent);
-        assert(s.Press(kRB) == KeyboardAction::LessTransparent);
 
         // Left wraps within the row; up and down keep the column.
         s.Press(kLeft);
@@ -242,7 +240,8 @@ int main()
         assert(keyboard_paint::Fade(0x80123456u, 1.0f) == 0x80123456u);
     }
 
-    // In-game size: LT and RT alone, when let go; RT + R3 (closing) leaves it.
+    // In-game size and opacity: LT, RT, LB and RB alone, when let go;
+    // another button joining leaves them.
     {
         Session s;
         s.keyboard.Show("en", {});
@@ -250,9 +249,25 @@ int main()
         assert(s.keyboard.Update({kLT}, s.now += 16ms, s.typed) == KeyboardAction::None);
         assert(s.keyboard.Update({0}, s.now += 16ms, s.typed) == KeyboardAction::Smaller);
         assert(s.Press(kRT) == KeyboardAction::Larger);
+        assert(s.keyboard.Update({kLB}, s.now += 16ms, s.typed) == KeyboardAction::None);
+        assert(s.keyboard.Update({0}, s.now += 16ms, s.typed) == KeyboardAction::MoreTransparent);
+        assert(s.Press(kRB) == KeyboardAction::LessTransparent);
         s.keyboard.Update({kRT}, s.now += 16ms, s.typed);
         s.keyboard.Update({kRT | kOther}, s.now += 16ms, s.typed);
         assert(s.keyboard.Update({0}, s.now += 16ms, s.typed) == KeyboardAction::None);
+        const std::uint32_t chord[] = {kLB, kLB | kLT, kLB | kLT | kRB, kLB | kLT | kRB | kRT, kLT | kRB | kRT,
+                                       kRB | kRT, kRT, 0u};
+        for (const std::uint32_t held : chord)
+            assert(s.keyboard.Update({held}, s.now += 16ms, s.typed) == KeyboardAction::None);
+        // Menu sends and View closes when let go alone: Menu + View (Start +
+        // Select), which closes the keyboard from StreamView, does neither.
+        assert(s.keyboard.Update({kMenu}, s.now += 16ms, s.typed) == KeyboardAction::None);
+        assert(s.keyboard.Update({0}, s.now += 16ms, s.typed) == KeyboardAction::Submit);
+        assert(s.keyboard.Update({kView}, s.now += 16ms, s.typed) == KeyboardAction::None);
+        assert(s.keyboard.Update({0}, s.now += 16ms, s.typed) == KeyboardAction::Close);
+        const std::uint32_t start_select[] = {kMenu, kMenu | kView, kView, 0u, kView, kView | kMenu, kMenu, 0u};
+        for (const std::uint32_t held : start_select)
+            assert(s.keyboard.Update({held}, s.now += 16ms, s.typed) == KeyboardAction::None);
         // − and + on the left of the text.
         const auto layout = LayoutGameKeyboard(s.keyboard.View().rows, 1280, 720, 80);
         assert(layout.size_more.x + layout.size_more.width < layout.field_left);

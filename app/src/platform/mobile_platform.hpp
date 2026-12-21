@@ -20,6 +20,9 @@ bool EnterDataDirectory(std::string& error);
 // controller. Main thread only (asks Android the first time).
 bool IsTelevision();
 
+bool OpenUrl(const std::string& url);
+bool CopyToClipboard(const std::string& text);
+
 // A file bundled with the app (the Switch's RomFS), e.g. "certs/x.pem".
 // Empty when the file is missing. The data stays valid for the app's lifetime.
 std::string_view BundledFile(const char* path);
@@ -51,6 +54,12 @@ void FingerToInterface(float window_x, float window_y, float& x, float& y);
 // area (a slightly smaller picture, nothing under the notch); false uses the
 // whole screen. Applied at once, and again when the safe area changes.
 void SetAvoidNotch(bool avoid);
+
+#if defined(PLATFORM_KNULLI)
+// The whole interface at this % of its size (100 to 200), at once.
+void SetInterfaceSize(int percent);
+
+#endif
 
 // Android: Wi-Fi without power saving or background scans while a game
 // streams (main thread). Elsewhere it does nothing.

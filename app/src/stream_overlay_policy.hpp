@@ -69,87 +69,113 @@ inline OverlayChordDecision EvaluateOverlayChord(
 struct StreamShortcutDecision
 {
     bool toggle_stats = false;
+    bool toggle_keyboard = false;
     bool exit_stream = false;
+    // The buttons belong to a shortcut this frame: the game does not get them.
     bool capture = false;
+    // A shortcut was recognised: a View or Menu held back is no tap to replay.
+    bool chord = false;
 };
 
+// The stream's shortcuts, the same on every controller:
+// - Start + Select (Menu + View, + and −) tapped: the keyboard opens, or closes;
+// - Start + Select held 5 seconds: the session ends;
+// - LB + RB + Select (L + R + −): the stream statistics.
+// A lone Start or Select waits 120 ms for its partner before reaching the
+// game (no wait while the keyboard is open: the keyboard owns them then).
 class StreamShortcutChord
 {
   public:
-    // Phones, tablets and TVs: View and Menu (Select and Start) held this
-    // long also end the session, for controllers without triggers to add.
-    void SetExitHoldMs(std::int64_t hold_ms) { exit_hold_ms_ = hold_ms; }
+    static constexpr std::int64_t kExitHoldMs = 5000;
 
-    StreamShortcutDecision Update(bool minus, bool plus, bool zl, bool zr,
-                                  bool allow_stats, std::int64_t now_ms)
+    // keyboard_open: the purple keyboard is on screen. allow_keyboard: a tap
+    // may open or close it now. allow_stats: the statistics may toggle now.
+    StreamShortcutDecision Update(bool select, bool start, bool lb, bool rb, bool keyboard_open,
+                                  bool allow_keyboard, bool allow_stats, std::int64_t now_ms)
     {
-        if (minus && plus)
+        const bool pair = select && start;
+        if (!pair)
+            pair_since_ms_ = -1;
+        else if (pair_since_ms_ < 0)
+            pair_since_ms_ = now_ms;
+        // The exit always wins, the keyboard open or not.
+        if (pair && now_ms - pair_since_ms_ >= kExitHoldMs)
         {
-            if (both_since_ms_ < 0)
-                both_since_ms_ = now_ms;
+            const bool fire = armed_ != Armed::Exited;
+            armed_ = Armed::Exited;
+            return {false, false, fire, true, true};
         }
-        else
+        switch (armed_)
         {
-            both_since_ms_ = -1;
-        }
-        const bool held_long = exit_hold_ms_ > 0 && both_since_ms_ >= 0 &&
-                               now_ms - both_since_ms_ >= exit_hold_ms_;
-        // Exit always wins, including when a keyboard or diagnostics owns input.
-        if ((minus && plus && zl && zr) || held_long)
-        {
-            const bool fire = !exit_latched_;
-            exit_latched_ = true;
-            stats_armed_ = false;
-            return {false, fire, true};
-        }
-        if (exit_latched_)
-        {
-            if (!minus && !plus && !zl && !zr)
+        case Armed::Exited:
+        case Armed::Spent:
+            if (!select && !start)
+                Reset();
+            return Captured();
+        case Armed::Keyboard:
+            if (!allow_keyboard)
+                armed_ = Armed::Spent;
+            else if (!select && !start)
             {
-                exit_latched_ = false;
-                draining_ = false;
-                half_ = {};
+                Reset();
+                return {false, true, false, true, true};
             }
-            return {false, false, true};
-        }
-        if (!allow_stats)
-        {
-            stats_armed_ = false;
-            half_ = {};
-            draining_ = minus || plus;
-            return {false, false, draining_};
-        }
-        if (draining_)
-        {
-            draining_ = minus || plus;
-            return {false, false, true};
-        }
-        if (stats_armed_)
-        {
-            // Wait for both releases so adding ZL/ZR cannot toggle the HUD
-            // before the four-button exit chord has been recognised.
-            if (!minus && !plus)
+            return Captured();
+        case Armed::Stats:
+            if (pair)
+                armed_ = allow_keyboard ? Armed::Keyboard : Armed::Spent;
+            else if (!allow_stats)
+                armed_ = Armed::Spent;
+            else if (!select)
             {
-                stats_armed_ = false;
-                half_ = {};
-                return {true, false, true};
+                Reset();
+                return {true, false, false, true, true};
             }
-            return {false, false, true};
+            return Captured();
+        case Armed::None:
+            break;
         }
-        const auto decision = EvaluateOverlayChord(minus, plus, half_, now_ms);
+
+        const auto decision = EvaluateOverlayChord(select, start, half_, now_ms, keyboard_open ? kNoWait : 120);
         half_ = decision.next_state;
         if (decision.toggle_overlay)
-            stats_armed_ = true;
-        return {false, false, decision.preempt_input};
+        {
+            half_ = {};
+            armed_ = allow_keyboard ? Armed::Keyboard : Armed::Spent;
+            return Captured();
+        }
+        // Select joined by both bumpers before it reached the game.
+        if (select && !start && lb && rb && decision.preempt_input)
+        {
+            half_ = {};
+            armed_ = allow_stats ? Armed::Stats : Armed::Spent;
+            return Captured();
+        }
+        return {false, false, false, decision.preempt_input, false};
     }
 
   private:
+    enum class Armed
+    {
+        None,
+        Keyboard,
+        Stats,
+        // Recognised but not to act (a modal came up): held until let go.
+        Spent,
+        Exited,
+    };
+    static constexpr std::int64_t kNoWait = INT64_MAX / 2;
+
+    static StreamShortcutDecision Captured() { return {false, false, false, true, true}; }
+    void Reset()
+    {
+        armed_ = Armed::None;
+        half_ = {};
+    }
+
     OverlayChordState half_;
-    bool stats_armed_ = false;
-    bool exit_latched_ = false;
-    bool draining_ = false;
-    std::int64_t exit_hold_ms_ = 0;
-    std::int64_t both_since_ms_ = -1;
+    Armed armed_ = Armed::None;
+    std::int64_t pair_since_ms_ = -1;
 };
 
 } // namespace nxnow::input

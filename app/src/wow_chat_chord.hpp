@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 namespace nxnow::input
 {
 struct WowChatDecision
@@ -17,84 +19,26 @@ inline bool UseWowChatKeyboard(bool wow_session, bool mouse_mode)
     return wow_session && !mouse_mode;
 }
 
-// While the keyboard is open, the same R3 + ZR chord closes it once both
-// buttons are released. Buttons still held when it opened are ignored.
-class KeyboardCloseChord
+// Start + Select (Menu + View, + and − on a Switch) pressed together and
+// let go before the 5 seconds that end a session open the keyboard, or
+// close it. It acts once both are let go.
+class KeyboardTapChord
 {
   public:
-    bool Update(bool r3, bool zr, bool keyboard_visible)
+    static constexpr std::int64_t kHoldLimitMs = 5000;
+
+    bool Update(bool start, bool select, bool enabled, std::int64_t now_ms)
     {
-        if (!keyboard_visible)
-        {
-            armed_ = false;
-            blocked_ = r3 || zr;
+        if (start && select && since_ms_ < 0)
+            since_ms_ = now_ms;
+        if (since_ms_ < 0 || start || select)
             return false;
-        }
-        if (blocked_)
-        {
-            if (!r3 && !zr) blocked_ = false;
-            return false;
-        }
-        if (r3 && zr) armed_ = true;
-        if (armed_ && !r3 && !zr)
-        {
-            armed_ = false;
-            return true;
-        }
-        return false;
+        const bool tap = now_ms - since_ms_ < kHoldLimitMs;
+        since_ms_ = -1;
+        return tap && enabled;
     }
 
   private:
-    bool armed_ = false;
-    bool blocked_ = false;
-};
-
-// Capture R3 until release. Either order of ZR + R3 opens the keyboard
-// once both buttons are released. ZR alone stays immediate for gameplay.
-class WowChatChord
-{
-  public:
-    WowChatDecision Update(bool r3, bool zr, bool enabled)
-    {
-        if (!enabled)
-        {
-            pending_ = combined_ = false;
-            blocked_ = r3 || zr;
-            zr_was_down_ = zr;
-            return {};
-        }
-        if (blocked_)
-        {
-            if (!r3 && !zr) blocked_ = false;
-            zr_was_down_ = zr;
-            return {};
-        }
-        if (pending_)
-        {
-            if (r3 && zr && !zr_was_down_) combined_ = true;
-            zr_was_down_ = zr;
-            if (!r3 && !zr)
-            {
-                const auto result = WowChatDecision{combined_, true, !combined_};
-                pending_ = combined_ = false;
-                return result;
-            }
-            return {false, true};
-        }
-        if (r3)
-        {
-            pending_ = true;
-            combined_ = zr;
-            zr_was_down_ = zr;
-            return {false, true};
-        }
-        zr_was_down_ = zr;
-        return {};
-    }
-  private:
-    bool pending_ = false;
-    bool combined_ = false;
-    bool blocked_ = false;
-    bool zr_was_down_ = false;
+    std::int64_t since_ms_ = -1;
 };
 }

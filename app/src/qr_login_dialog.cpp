@@ -9,6 +9,9 @@
 
 #include <algorithm>
 #include <utility>
+#if (defined(NXNOW_MOBILE) && !defined(PLATFORM_KNULLI)) || defined(NXNOW_UI_HEADLESS)
+#include "platform/mobile_platform.hpp"
+#endif
 
 namespace nxnow
 {
@@ -92,13 +95,44 @@ QrLoginDialog::QrLoginDialog(
     instruction_label_ = ui::MakeLabel(Tr("Scan the code with your phone, approve the provider sign-in, and return here."),
         20, ui::Muted());
     instruction_label_->setId("login/instructions"); instruction_label_->setSingleLine(false);
-    auto* instructions = new brls::ScrollingFrame();
-    instructions->setId("login/instruction-scroll");
-    instructions->setGrow(1); instructions->setMinHeight(80); instructions->setShrink(1);
-    instructions->setContentView(instruction_label_); details->addView(instructions);
-    auto* phone_hint = ui::MakeLabel(Tr("Sign in securely using your phone."), 16, ui::Muted());
-    phone_hint->setSingleLine(false); phone_hint->setShrink(0); phone_hint->setMarginTop(12);
-    phone_hint->setMarginBottom(20); details->addView(phone_hint);
+    instruction_scroll_ = new brls::ScrollingFrame();
+    instruction_scroll_->setId("login/instruction-scroll");
+    instruction_scroll_->setGrow(1); instruction_scroll_->setMinHeight(80); instruction_scroll_->setShrink(1);
+    instruction_scroll_->setContentView(instruction_label_); details->addView(instruction_scroll_);
+    verification_link_ = ui::MakeLabel({}, 18, ui::Accent());
+    verification_link_->setId("login/verification-link");
+    verification_link_->setSingleLine(false);
+    verification_link_->setShrink(0);
+    verification_link_->setMarginTop(12);
+    verification_link_->setMarginBottom(12);
+    verification_link_->setVisibility(brls::Visibility::GONE);
+    details->addView(verification_link_);
+#if (defined(NXNOW_MOBILE) && !defined(PLATFORM_KNULLI)) || defined(NXNOW_UI_HEADLESS)
+    login_actions_ = new brls::Box(brls::Axis::ROW);
+    login_actions_->setId("login/browser-actions");
+    login_actions_->setHeight(56); login_actions_->setShrink(0);
+    login_actions_->setMarginBottom(12);
+    copy_code_button_ = new ui::ActionRow(Tr("Copy code"), {}, [this](brls::View*) {
+        if (!user_code_.empty())
+            brls::Application::notify(Tr(mobile::CopyToClipboard(user_code_)
+                ? "Code copied" : "Unable to copy code"));
+        return true;
+    }, ui::ActionTone::Outlined);
+    copy_code_button_->setId("login/copy-code");
+    copy_code_button_->setGrow(1); copy_code_button_->setWidth(0);
+    copy_code_button_->setMarginRight(12);
+    login_actions_->addView(copy_code_button_);
+    open_link_button_ = new ui::ActionRow(Tr("Open sign-in link"), {}, [this](brls::View*) {
+        if (!verification_uri_.empty() && !mobile::OpenUrl(verification_uri_))
+            brls::Application::notify(Tr("Unable to open sign-in link"));
+        return true;
+    }, ui::ActionTone::Primary);
+    open_link_button_->setId("login/open-link");
+    open_link_button_->setGrow(1); open_link_button_->setWidth(0);
+    login_actions_->addView(open_link_button_);
+    login_actions_->setVisibility(brls::Visibility::GONE);
+    details->addView(login_actions_);
+#endif
     auto* actions = new brls::Box(brls::Axis::ROW);
     actions->setId("login/actions"); actions->setHeight(56); actions->setShrink(0);
     retry_button_ = new ui::ActionRow(Tr("New QR code"), {},
@@ -112,8 +146,14 @@ QrLoginDialog::QrLoginDialog(
     cancel_button_->setGrow(1); cancel_button_->setWidth(0); actions->addView(cancel_button_);
     retry_button_->setCustomNavigationRoute(brls::FocusDirection::RIGHT, cancel_button_);
     cancel_button_->setCustomNavigationRoute(brls::FocusDirection::LEFT, retry_button_);
-    retry_button_->setCustomNavigationRoute(brls::FocusDirection::UP, instructions);
-    cancel_button_->setCustomNavigationRoute(brls::FocusDirection::UP, instructions);
+#if (defined(NXNOW_MOBILE) && !defined(PLATFORM_KNULLI)) || defined(NXNOW_UI_HEADLESS)
+    copy_code_button_->setCustomNavigationRoute(brls::FocusDirection::DOWN, retry_button_);
+    open_link_button_->setCustomNavigationRoute(brls::FocusDirection::DOWN, cancel_button_);
+    copy_code_button_->setCustomNavigationRoute(brls::FocusDirection::RIGHT, open_link_button_);
+    open_link_button_->setCustomNavigationRoute(brls::FocusDirection::LEFT, copy_code_button_);
+#endif
+    retry_button_->setCustomNavigationRoute(brls::FocusDirection::UP, instruction_scroll_);
+    cancel_button_->setCustomNavigationRoute(brls::FocusDirection::UP, instruction_scroll_);
     details->addView(actions); content->addView(details); addView(content);
 
     registerAction(Tr("Cancel login"), brls::BUTTON_B,
@@ -170,6 +210,7 @@ bool QrLoginDialog::CancelLogin(brls::View* view)
         return true;
     }
     is_cancelled_.store(true);
+    ClearChallenge();
     status_label_->setText(Tr("Cancelling QR login..."));
     instruction_label_->setText(Tr("The current device code will be discarded."));
     return true;
@@ -188,12 +229,7 @@ void QrLoginDialog::StartLogin()
     instruction_label_->setText(
         Tr("Requesting a short-lived device code for ") +
         (provider_.display_name.empty() ? "GeForce NOW" : provider_.display_name) + ".");
-    user_code_label_->setText(Tr(""));
-    {
-        std::lock_guard<std::mutex> lock(qr_mutex_);
-        qr_data_.clear();
-        qr_size_ = 0;
-    }
+    ClearChallenge();
 
     const auto guard = lifetime_guard_;
     worker_ = std::thread([this, guard]() {
@@ -209,9 +245,21 @@ void QrLoginDialog::StartLogin()
                         if (!guard->load() || is_cancelled_.load())
                             return;
                         qr_loading_dots_->setVisibility(brls::Visibility::GONE);
-                        status_label_->setText(Tr("Scan to sign in"));
-                        instruction_label_->setText(Tr(
-                            "Open your camera, scan the QR code, then approve the provider request."));
+                        status_label_->setText(Tr("Sign in to your account"));
+#if (defined(NXNOW_MOBILE) && !defined(PLATFORM_KNULLI)) || defined(NXNOW_UI_HEADLESS)
+                        instruction_label_->setText(Tr(mobile::IsTelevision()
+                            ? "Scan the QR code or enter the code at the link on another device. If a browser is installed on your TV, you can copy the code and open the link here."
+                            : "Copy the code, open the sign-in link and paste it, or scan the QR code."));
+                        verification_uri_ = challenge.verification_uri;
+                        user_code_ = challenge.user_code;
+                        login_actions_->setVisibility(brls::Visibility::VISIBLE);
+                        retry_button_->setCustomNavigationRoute(brls::FocusDirection::UP, copy_code_button_);
+                        cancel_button_->setCustomNavigationRoute(brls::FocusDirection::UP, open_link_button_);
+#else
+                        instruction_label_->setText(Tr("Scan the QR code or enter the code at the link below."));
+#endif
+                        verification_link_->setText(challenge.verification_uri);
+                        verification_link_->setVisibility(brls::Visibility::VISIBLE);
                         user_code_label_->setText(
                             Tr("Code: ") + challenge.user_code);
                     });
@@ -220,11 +268,21 @@ void QrLoginDialog::StartLogin()
                     return is_cancelled_.load() || !guard->load();
                 });
 
-            if (is_cancelled_.load() || !guard->load())
+            if (!guard->load())
                 return;
             brls::sync([this, guard, session = std::move(session)]() mutable {
-                if (guard->load())
+                if (!guard->load())
+                    return;
+                if (!is_cancelled_.load())
                     CompleteLogin(session);
+                else
+                {
+                    login_active_.store(false);
+                    qr_loading_dots_->setVisibility(brls::Visibility::GONE);
+                    ClearChallenge();
+                    status_label_->setText(Tr("QR login cancelled"));
+                    instruction_label_->setText(Tr("Choose New QR code when you are ready to try again."));
+                }
             });
         }
         catch (const std::exception& error)
@@ -241,10 +299,7 @@ void QrLoginDialog::StartLogin()
                     is_cancelled_.load()
                         ? Tr("Choose New QR code when you are ready to try again.")
                         : message);
-                user_code_label_->setText(Tr(""));
-                std::lock_guard<std::mutex> lock(qr_mutex_);
-                qr_data_.clear();
-                qr_size_ = 0;
+                ClearChallenge();
             });
         }
     });
@@ -263,6 +318,26 @@ void QrLoginDialog::CompleteLogin(const AuthSession& session)
     brls::Application::popActivity(brls::TransitionAnimation::FADE, [completion] {
         if (completion) completion();
     });
+}
+
+void QrLoginDialog::ClearChallenge()
+{
+    user_code_label_->setText({});
+    verification_link_->setText({});
+    verification_link_->setVisibility(brls::Visibility::GONE);
+#if (defined(NXNOW_MOBILE) && !defined(PLATFORM_KNULLI)) || defined(NXNOW_UI_HEADLESS)
+    verification_uri_.clear();
+    user_code_.clear();
+    retry_button_->setCustomNavigationRoute(brls::FocusDirection::UP, instruction_scroll_);
+    cancel_button_->setCustomNavigationRoute(brls::FocusDirection::UP, instruction_scroll_);
+    auto* focus = brls::Application::getCurrentFocus();
+    if (focus == open_link_button_ || focus == copy_code_button_)
+        brls::Application::giveFocus(retry_button_);
+    login_actions_->setVisibility(brls::Visibility::GONE);
+#endif
+    std::lock_guard<std::mutex> lock(qr_mutex_);
+    qr_data_.clear();
+    qr_size_ = 0;
 }
 
 void QrLoginDialog::SetQrCode(const std::string& url)
@@ -291,7 +366,7 @@ void QrLoginDialog::draw(
     brls::Box::draw(vg, x, y, width, height, style, ctx);
 
     std::lock_guard<std::mutex> lock(qr_mutex_);
-    if (qr_size_ <= 0 || qr_data_.empty())
+    if (is_cancelled_.load() || qr_size_ <= 0 || qr_data_.empty())
         return;
 
     // Place a crisp black/white QR inside its real layout box. Keep a white

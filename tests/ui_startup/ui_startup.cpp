@@ -25,6 +25,9 @@
 namespace startup_fixture {
 int FrameDraws(); int UnsafeDeletions(); brls::Rect QrBackground();
 const std::vector<brls::Rect>& TextRuns();
+void SetTelevision(bool enabled);
+const std::string& CopiedCode();
+const std::string& OpenedUrl();
 }
 
 void Pump(int frames = 4)
@@ -93,16 +96,21 @@ int main(int argc, char** argv)
     assert(brand->getTextColor().r == 1 && brand->getTextColor().g == 1 && brand->getTextColor().b == 1);
     nxnow::GfnClient qr_client;
     int qr_completed = 0;
-    if (scenario == "qr-fr" || scenario == "qr-zh")
+    if (scenario == "qr-fr" || scenario == "qr-zh" || scenario == "qr-tv-fr")
     {
+        startup_fixture::SetTelevision(scenario == "qr-tv-fr");
         ui_fixture::EnableQrChallenge();
         auto* qr = new nxnow::QrLoginDialog(nxnow::GfnClient::NvidiaLoginProvider(), qr_client,
             [&] { ++qr_completed; });
         brls::Application::pushActivity(new brls::Activity(qr), brls::TransitionAnimation::NONE);
         auto* code = dynamic_cast<brls::Label*>(qr->getView("login/code"));
         assert(code);
+        auto* verification_link = dynamic_cast<brls::Label*>(qr->getView("login/verification-link"));
+        assert(verification_link);
         Until([&] { return code->getFullText().find("WXYZ-1234") != std::string::npos; });
         Pump();
+        assert(verification_link->getFullText() == "https://example.test/nvidia-qr");
+        assert(verification_link->getVisibility() == brls::Visibility::VISIBLE);
         const auto qr_frame = qr->getView("login/qr")->getFrame();
         assert(qr_frame.getWidth() == 344 && qr_frame.getHeight() == 344);
         assert(qr_frame.inscribed(qr->getView("login/qr-card")->getFrame()));
@@ -110,18 +118,39 @@ int main(int argc, char** argv)
         assert(white.getWidth() > 250 && white.getHeight() == white.getWidth());
         assert(white.inscribed(qr_frame));
         const auto details = qr->getView("login/details")->getFrame();
+        assert(verification_link->getFrame().inscribed(details));
+        auto* copy_code = qr->getView("login/copy-code");
+        auto* open_link = qr->getView("login/open-link");
+        assert(copy_code->getFrame().inscribed(details));
+        assert(open_link->getFrame().inscribed(details));
+        assert(!copy_code->getFrame().collideWith(open_link->getFrame()));
         assert(qr->getView("login/retry")->getFrame().inscribed(details));
         assert(qr->getView("login/cancel")->getFrame().inscribed(details));
         assert(!qr_frame.collideWith(qr->getView("login/actions")->getFrame()));
         assert(qr->getView("login/logo")->getWidth() == 54);
+        brls::Application::giveFocus(qr->getView("login/retry"));
+        brls::Application::onControllerButtonPressed(brls::BUTTON_NAV_UP, false);
+        assert(brls::Application::getCurrentFocus() == copy_code);
+        brls::Application::onControllerButtonPressed(brls::BUTTON_A, false);
+        assert(startup_fixture::CopiedCode() == "WXYZ-1234");
+        brls::Application::onControllerButtonPressed(brls::BUTTON_NAV_RIGHT, false);
+        assert(brls::Application::getCurrentFocus() == open_link);
+        brls::Application::onControllerButtonPressed(brls::BUTTON_A, false);
+        assert(startup_fixture::OpenedUrl() == "https://example.test/nvidia-qr");
+        brls::Application::onControllerButtonPressed(brls::BUTTON_NAV_DOWN, false);
+        assert(brls::Application::getCurrentFocus() == qr->getView("login/cancel"));
         brls::Application::giveFocus(qr->getView("login/retry"));
         brls::Application::onControllerButtonPressed(brls::BUTTON_NAV_RIGHT, false);
         assert(brls::Application::getCurrentFocus() == qr->getView("login/cancel"));
         brls::Application::onControllerButtonPressed(brls::BUTTON_B, false);
         auto* status = dynamic_cast<brls::Label*>(qr->getView("login/status"));
         Until([&] { return status->getFullText() == nxnow::Tr("QR login cancelled"); });
+        assert(verification_link->getFullText().empty());
+        assert(verification_link->getVisibility() == brls::Visibility::GONE);
+        assert(qr->getView("login/browser-actions")->getVisibility() == brls::Visibility::GONE);
         Activate(qr->getView("login/retry"));
         Until([&] { return code->getFullText().find("WXYZ-1234") != std::string::npos; });
+        assert(verification_link->getFullText() == "https://example.test/nvidia-qr");
         assert(ui_fixture::Snapshot().qr_providers == std::vector<std::string>({"NVIDIA", "NVIDIA"}));
         ui_fixture::ApproveQrChallenge();
         Until([&] { return qr_completed == 1; });

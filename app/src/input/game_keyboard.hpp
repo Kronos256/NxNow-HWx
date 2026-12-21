@@ -98,10 +98,10 @@ enum PadButton : std::uint32_t
     kView = 1u << 9,
     // Any other button or trigger: only waited for after opening.
     kOther = 1u << 10,
-    // The keyboard's opacity, less and more.
+    // The keyboard's opacity, less and more, then its size, smaller and
+    // larger: each when let go alone.
     kLB = 1u << 11,
     kRB = 1u << 12,
-    // Its size, smaller and larger, when let go alone (RT + R3 closes it).
     kLT = 1u << 13,
     kRT = 1u << 14,
     // The symbols and accents, and back to the letters.
@@ -204,8 +204,8 @@ class GameKeyboard
     // A controller report. A types the focused key, B deletes, X adds a
     // space, Y switches the capitals, L3 the symbols, Menu sends the text,
     // View closes, LB and RB make it more or less transparent, LT and RT
-    // smaller or larger. After opening, nothing happens until every button
-    // is let go.
+    // smaller or larger (each when let go alone). After opening, nothing
+    // happens until every button is let go.
     KeyboardAction Update(const Pad& pad, Clock::time_point now, std::vector<TypedKey>& typed);
     // A finger landed at (x, y); `inside` tells whether on the keyboard
     // (otherwise it is the game's). A key types at once, the nearest one
@@ -245,8 +245,9 @@ class GameKeyboard
     std::unique_ptr<VirtualKeyboard> keys_;
     std::uint32_t previous_ = 0;
     bool latched_ = false;
-    // LT or RT pressed alone: it resizes when let go, unless a chord follows.
-    std::uint32_t trigger_armed_ = 0;
+    // A shoulder, Menu or View pressed alone: it acts when let go, unless a
+    // chord follows.
+    std::uint32_t lone_armed_ = 0;
     std::uint32_t repeat_bit_ = 0;
     Clock::time_point repeat_at_ {};
     std::vector<Touch> touches_;

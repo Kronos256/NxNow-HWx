@@ -304,7 +304,11 @@ QueueView::QueueView(const QueueDisplayState& state, const StreamSettings& setti
     else
     {
         cancel_ = nullptr;
-        footer->addView(ui::MakeLabel(Tr("[+] + [-] + ZL + ZR : return to NxNow"), 16, ui::Muted()));
+#if defined(NXNOW_MOBILE)
+        footer->addView(ui::MakeLabel(Tr("Hold Menu + View for 5 s: return to NxNow"), 16, ui::Muted()));
+#else
+        footer->addView(ui::MakeLabel(Tr("Hold + and - for 5 s: return to NxNow"), 16, ui::Muted()));
+#endif
     }
     addView(footer);
     Update(state);
@@ -319,8 +323,10 @@ void QueueView::draw(NVGcontext* vg, float x, float y, float width, float height
         brls::Application::getPlatform()->getInputManager()->updateUnifiedControllerState(&state);
         const bool focused = brls::Application::getCurrentFocus() &&
             brls::Application::getCurrentFocus()->getParentActivity() == getParentActivity();
-        if (keyboard_chord_.Update(state.buttons[brls::BUTTON_RSB],
-                state.buttons[brls::BUTTON_RT], focused).open)
+        const auto now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count();
+        if (keyboard_chord_.Update(state.buttons[brls::BUTTON_START], state.buttons[brls::BUTTON_BACK],
+                focused, now_ms))
             keyboard_();
     }
     brls::Box::draw(vg, x, y, width, height, style, ctx);

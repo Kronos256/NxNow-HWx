@@ -1,4 +1,6 @@
 #pragma once
+
+#include <chrono>
 #include "IFFmpegVideoDecoder.hpp"
 #include "AVFrameHolder.hpp"
 #include <memory>
@@ -53,6 +55,11 @@ class FFmpegVideoDecoder : public IFFmpegVideoDecoder {
     int m_frames_in = 0;
     uint64_t m_frames_out = 0;
     int m_corrupt_frames_dropped = 0;
+    int m_logged_width = 0, m_logged_height = 0;
+#if defined(PLATFORM_KNULLI)
+    uint64_t m_rate_frames = 0;
+    std::chrono::steady_clock::time_point m_rate_start {};
+#endif
     int m_current_frame = 0, m_next_frame = 0;
     uint32_t m_last_frame = 0;
 

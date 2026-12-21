@@ -99,10 +99,14 @@ class SettingsTab : public brls::Box
     bool ChooseMouseSpeed(brls::View* view);
     bool ChooseClockMhz(const std::string& title, std::vector<int> values, int StreamSettings::*option);
     bool ChoosePercent(const std::string& title, std::vector<int> values, int StreamSettings::*option);
+    bool ToggleOption(bool StreamSettings::*option);
+#if defined(NXNOW_MOBILE)
+    static const char* PictureFitLabel(const std::string& fit);
+    bool ChoosePictureFit(brls::View* view);
+#endif
 #if defined(NXNOW_MOBILE)
     // iPhone, iPad and Android: the touch controller and virtual keyboard rows.
     void BuildTouchSections();
-    bool ToggleOption(bool StreamSettings::*option);
     bool ChooseTouchLayout(brls::View* view);
 #endif
     bool ShowHomeScreenHelp(brls::View* view);

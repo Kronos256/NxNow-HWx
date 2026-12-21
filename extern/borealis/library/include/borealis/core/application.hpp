@@ -116,6 +116,14 @@ class Application
     static void setContentInsets(float left, float top, float right, float bottom);
 
     /**
+     * NxNow: how much bigger the whole interface is drawn (1 = its normal
+     * size). A small screen gets bigger text; the content is laid out in a
+     * smaller space. Applied at once when the window exists.
+     */
+    inline static float interfaceZoom = 1.0f;
+    static void setInterfaceZoom(float zoom);
+
+    /**
      * Called by the video context when the content window is resized
      */
     static void onWindowResized(int width, int height);

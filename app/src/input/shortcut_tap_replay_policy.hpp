@@ -5,7 +5,7 @@
 namespace nxnow::input
 {
 
-// View + Menu together toggle the stream stats, so a lone View or Menu is
+// View + Menu together open the keyboard, so a lone View or Menu is
 // kept from the game for its first 120 ms, in case the other half follows.
 // A finger tapping the on-screen button lifts sooner than that: the game
 // never saw the press (Diablo's map stayed shut). This remembers a press the

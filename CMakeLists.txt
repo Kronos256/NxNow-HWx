@@ -2,13 +2,16 @@ cmake_minimum_required(VERSION 3.18)
 
 # -DPLATFORM_IOS=ON or -DPLATFORM_ANDROID=ON builds the phone and tablet
 # versions (cmake/mobile.cmake): Borealis on SDL3 and OpenGL ES.
+# -DPLATFORM_KNULLI=ON builds the Knulli version (Anbernic H700 handhelds):
+# the same code on the handheld's own SDL2 and OpenGL ES (scripts/knulli).
 option(PLATFORM_IOS "Build for iPhone and iPad" OFF)
 option(PLATFORM_ANDROID "Build for Android" OFF)
 # -DPLATFORM_LINUX=ON builds the Linux version (cmake/linux.cmake): Borealis on
 # a prebuilt SDL3 and OpenGL ES, like the phones, but with the resources/ tree
 # copied next to the binary instead of embedded with libromfs.
 option(PLATFORM_LINUX "Build for Linux (aarch64)" OFF)
-if (PLATFORM_IOS OR PLATFORM_ANDROID)
+option(PLATFORM_KNULLI "Build for Knulli (64-bit ARM Linux handhelds)" OFF)
+if (PLATFORM_IOS OR PLATFORM_ANDROID OR PLATFORM_KNULLI)
     set(NXNOW_MOBILE ON)
     include("${CMAKE_CURRENT_LIST_DIR}/cmake/mobile-toolchain.cmake")
 elseif (PLATFORM_LINUX)
@@ -35,7 +38,7 @@ project(NxNow LANGUAGES C CXX)
 set(NXNOW_PATH_MAP_FROM "${CMAKE_SOURCE_DIR}")
 include("${CMAKE_SOURCE_DIR}/cmake/nxnow-path-map.cmake")
 
-set(NXNOW_VERSION "0.2.9" CACHE STRING "NxNow application version")
+set(NXNOW_VERSION "0.3.2" CACHE STRING "NxNow application version")
 if (NOT NXNOW_VERSION MATCHES "^[0-9]+\\.[0-9]+(\\.[0-9]+)?$")
     message(FATAL_ERROR "NXNOW_VERSION must use major.minor or major.minor.patch format")
 endif ()

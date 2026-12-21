@@ -8,6 +8,10 @@
 #if defined(__SWITCH__)
 #include <switch.h>
 #include <malloc.h>
+#elif defined(NXNOW_SDL2)
+// Knulli: libopus decodes and the handheld's own SDL2 plays, from its queue.
+#include <SDL2/SDL.h>
+#include <opus.h>
 #else
 // Phones: libopus decodes and an SDL3 audio stream plays (see initialize_audio).
 #include <SDL3/SDL.h>
@@ -104,7 +108,11 @@ struct AudioPipeline::Impl {
     std::array<OutputSlot, kOutputBufferCount> output_slots {};
 #else
     OpusDecoder* decoder = nullptr;
+#if defined(NXNOW_SDL2)
+    SDL_AudioDeviceID output = 0;
+#else
     SDL_AudioStream* output = nullptr;
+#endif
     // GeForce NOW's audio clock and the phone's never run at exactly the
     // same speed, and Wi-Fi hands packets over in bursts. Rather than drop
     // 10 ms of sound (a click) whenever a tight limit is reached, the stream
@@ -381,10 +389,20 @@ struct AudioPipeline::Impl {
         // The device opens paused; it starts once the first packets are queued.
         // Its buffers hold one 10 ms packet each (SDL's default is 21 ms), so
         // it takes the sound at the pace it arrives.
+#if defined(NXNOW_SDL2)
+        // SDL2 opens the device paused too; 512-frame buffers (10.7 ms).
+        SDL_AudioSpec spec {};
+        spec.freq = kSampleRate;
+        spec.format = AUDIO_S16SYS;
+        spec.channels = kChannels;
+        spec.samples = 512;
+        output = SDL_OpenAudioDevice(nullptr, 0, &spec, nullptr, 0);
+#else
         const SDL_AudioSpec spec {SDL_AUDIO_S16, kChannels, kSampleRate};
         SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, "480");
         output = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, nullptr, nullptr);
         SDL_ResetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES);
+#endif
         if (!output) {
             log(std::string("INIT sdl_audio_failed error=") + SDL_GetError());
             return false;
@@ -400,6 +418,14 @@ struct AudioPipeline::Impl {
         smoothed_queued_frames = -1.0;
         output_ratio = 1.0f;
         output_ready.store(true);
+#if defined(NXNOW_SDL2)
+        log("INIT ok backend=sdl2 rate=48000 channels=2 frameSamples=480 prebuffer=" +
+            std::to_string(prime_packets) + " start=" + std::to_string(sdl_start_buffers) +
+            " outputLimit=" + std::to_string(sdl_queue_limit) + " startupHoldMs=" +
+            std::to_string(initial_jitter_hold_us / 1000) + " gain=" +
+            std::to_string(volume_percent));
+        return true;
+#endif
         log("INIT ok backend=sdl3 rate=48000 channels=2 frameSamples=480 prebuffer=" +
             std::to_string(prime_packets) + " start=" + std::to_string(sdl_start_buffers) +
             " outputLimit=" + std::to_string(sdl_queue_limit) + " startupHoldMs=" +
@@ -410,11 +436,18 @@ struct AudioPipeline::Impl {
 
     void shutdown_audio() {
         output_ready.store(false);
+#if defined(NXNOW_SDL2)
+        if (output) {
+            SDL_CloseAudioDevice(output);
+            output = 0;
+        }
+#else
         if (output) {
             // Also closes the device the stream was opened with.
             SDL_DestroyAudioStream(output);
             output = nullptr;
         }
+#endif
         output_started = false;
         queued_output_buffers = 0;
         if (decoder) {
@@ -435,7 +468,11 @@ struct AudioPipeline::Impl {
     // The SDL stream keeps the samples the device has not read yet; they are
     // counted in 10 ms packets like the Switch's audout buffers.
     void reclaim_output_buffers() {
+#if defined(NXNOW_SDL2)
+        const int queued_bytes = static_cast<int>(SDL_GetQueuedAudioSize(output));
+#else
         const int queued_bytes = SDL_GetAudioStreamQueued(output);
+#endif
         const uint64_t queued_frames = queued_bytes > 0
             ? static_cast<uint64_t>(queued_bytes) / (kChannels * sizeof(int16_t)) : 0;
         const uint64_t submitted = submitted_samples.load();
@@ -446,7 +483,11 @@ struct AudioPipeline::Impl {
         if (output_started && queued_output_buffers == 0) {
             // Nothing left to play: the network stalled. Pausing makes SDL
             // play silence until the cushion is rebuilt.
+#if defined(NXNOW_SDL2)
+            SDL_PauseAudioDevice(output, 1);
+#else
             (void)SDL_PauseAudioStreamDevice(output);
+#endif
             output_started = false;
             smoothed_queued_frames = -1.0;
             const uint64_t count = underruns.fetch_add(1) + 1;
@@ -458,6 +499,10 @@ struct AudioPipeline::Impl {
     // Keeps the queued sound near the target by playing very slightly faster
     // or slower; 0.5 % at most, below what the ear notices.
     void adjust_output_rate() {
+#if defined(NXNOW_SDL2)
+        // SDL2 has no playback rate: the queue's limit keeps the delay.
+    }
+#else
         if (!output_started)
             return;
         const double target = static_cast<double>(output_start_buffers) * kFrameSamples;
@@ -472,14 +517,19 @@ struct AudioPipeline::Impl {
         if (SDL_SetAudioStreamFrequencyRatio(output, ratio))
             output_ratio = ratio;
     }
+#endif
 
     bool ensure_output_started() {
         if (output_started || queued_output_buffers < sdl_start_buffers)
             return true;
+#if defined(NXNOW_SDL2)
+        SDL_PauseAudioDevice(output, 0);
+#else
         if (!SDL_ResumeAudioStreamDevice(output)) {
             log(std::string("AUDOUT start_failed error=") + SDL_GetError());
             return false;
         }
+#endif
         output_started = true;
         log("AUDOUT started queued=" + std::to_string(queued_output_buffers));
         return true;
@@ -507,7 +557,11 @@ struct AudioPipeline::Impl {
             }
         }
         const int bytes = samples * kChannels * static_cast<int>(sizeof(int16_t));
+#if defined(NXNOW_SDL2)
+        if (SDL_QueueAudio(output, pcm, static_cast<Uint32>(bytes)) != 0) {
+#else
         if (!SDL_PutAudioStreamData(output, pcm, bytes)) {
+#endif
             queue_drops++;
             log(std::string("AUDOUT enqueue_failed error=") + SDL_GetError());
             return;

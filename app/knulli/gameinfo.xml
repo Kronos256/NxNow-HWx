@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<gameList>
+  <game>
+    <path>./NxNow.sh</path>
+    <name>NxNow</name>
+    <desc>GeForce NOW cloud gaming on your Anbernic handheld. Play the PC games you own on Steam, Epic Games, Ubisoft Connect, Xbox and more, streamed from NVIDIA's servers and played with the handheld's controls. Sign in once with a code on your phone. A GeForce NOW account is required (free or paid). Experimental Knulli build: 540p at 30 FPS by default (up to 1080p in Settings), decoded by the handheld's processor; 5 GHz Wi-Fi recommended. Start + Select: in-game shortcuts. Settings &gt; Quit NxNow returns to Knulli.</desc>
+    <developer>KazaR-RooT</developer>
+    <publisher>NxNow</publisher>
+    <genre>Cloud gaming</genre>
+    <players>1</players>
+    <image>./nxnow/screenshot.png</image>
+    <thumbnail>./nxnow/cover.png</thumbnail>
+    <marquee>./nxnow/marquee.png</marquee>
+  </game>
+</gameList>

@@ -154,6 +154,8 @@ StreamSettings Sanitize(StreamSettings settings)
         settings.game_language = "Auto";
 
     settings.mouse_speed_percent = std::clamp(settings.mouse_speed_percent, 25, 300);
+    if (settings.picture_fit != "fit" && settings.picture_fit != "stretch" && settings.picture_fit != "zoom")
+        settings.picture_fit = "fit";
     settings.touch_size = std::clamp(settings.touch_size, 20, 140);
     settings.touch_opacity = std::clamp(settings.touch_opacity, 5, 100);
     settings.touch_toggle_opacity = std::clamp(settings.touch_toggle_opacity, 0, 100);
@@ -162,6 +164,7 @@ StreamSettings Sanitize(StreamSettings settings)
     settings.virtual_keyboard_opacity = std::clamp(settings.virtual_keyboard_opacity, 20, 100);
     settings.virtual_keyboard_x = std::clamp(settings.virtual_keyboard_x, 0, 100);
     settings.virtual_keyboard_y = std::clamp(settings.virtual_keyboard_y, 0, 100);
+    settings.interface_size = std::clamp(settings.interface_size, 100, 200);
     // The editor writes letters, digits and = , ; - only.
     if (settings.touch_layout.size() > 4096 ||
         !std::all_of(settings.touch_layout.begin(), settings.touch_layout.end(), [](char c) {
@@ -211,11 +214,23 @@ const std::vector<StreamSettings>& StreamPresets()
         preset.bitrate_kbps = bitrate_kbps;
         return preset;
     };
+#if defined(PLATFORM_KNULLI)
+    // The H700's 640 x 480 screen and software decoder: 540p first. 720p and
+    // 1080p stay available for handhelds with larger screens and faster chips.
+    static const std::vector<StreamSettings> presets = {
+        make_preset("handheld", "Handheld", 960, 540, 30, 5000),
+        make_preset("smooth", "Smooth", 960, 540, 60, 8000),
+        make_preset("safe", "Safe", 1280, 720, 30, 8000),
+        make_preset("balanced", "Balanced", 1280, 720, 60, 12000),
+        make_preset("quality", "Quality", 1920, 1080, 60, 20000),
+    };
+#else
     static const std::vector<StreamSettings> presets = {
         make_preset("safe", "Safe", 1280, 720, 30, 8000),
         make_preset("balanced", "Balanced", 1280, 720, 60, 12000),
         make_preset("quality", "Quality", 1920, 1080, 60, 20000),
     };
+#endif
     return presets;
 }
 
@@ -283,7 +298,10 @@ StreamSettings LoadStreamSettings()
         if (root && json_is_object(root.get()))
             break;
     }
-#if defined(NXNOW_MOBILE)
+#if defined(PLATFORM_KNULLI)
+    // "Handheld": 540p at 30 FPS.
+    constexpr std::size_t kDefaultPreset = 0;
+#elif defined(NXNOW_MOBILE)
     // Phones and tablets have sharp, high-resolution screens: 1080p at 60 FPS.
     constexpr std::size_t kDefaultPreset = 2;
 #else
@@ -385,6 +403,25 @@ StreamSettings LoadStreamSettings()
         settings.bitrate_kbps = quality.bitrate_kbps;
     }
 #endif
+#if defined(PLATFORM_KNULLI)
+    // The first Knulli build defaulted to 1080p at 60 FPS, more than the H700
+    // decodes: start once from 540p. A profile chosen later is kept.
+    if (JsonInt(root.get(), "knulli_profile_version", 0) < 1)
+    {
+        const auto& handheld = StreamPresets()[kDefaultPreset];
+        settings.preset_id = handheld.preset_id;
+        settings.label = handheld.label;
+        settings.width = handheld.width;
+        settings.height = handheld.height;
+        settings.fps = handheld.fps;
+        settings.bitrate_kbps = handheld.bitrate_kbps;
+    }
+#endif
+    settings.dpad_left_stick = JsonBool(root.get(), "dpad_left_stick", settings.dpad_left_stick);
+    settings.select_stick_clicks = JsonBool(root.get(), "select_stick_clicks", settings.select_stick_clicks);
+    settings.select_dpad = JsonBool(root.get(), "select_dpad", settings.select_dpad);
+    settings.select_face_stick = JsonBool(root.get(), "select_face_stick", settings.select_face_stick);
+    settings.picture_fit = JsonField(root.get(), "picture_fit", settings.picture_fit);
     settings.touch_controls = JsonBool(root.get(), "touch_controls", settings.touch_controls);
     settings.virtual_keyboard = JsonBool(root.get(), "virtual_keyboard", settings.virtual_keyboard);
     settings.keyboard_button = JsonBool(root.get(), "keyboard_button", settings.keyboard_button);
@@ -395,6 +432,7 @@ StreamSettings LoadStreamSettings()
     settings.keyboard_button_opacity = JsonInt(
         root.get(), "keyboard_button_opacity", settings.keyboard_button_opacity);
     settings.virtual_keyboard_size = JsonInt(root.get(), "virtual_keyboard_size", settings.virtual_keyboard_size);
+    settings.interface_size = JsonInt(root.get(), "interface_size", settings.interface_size);
     settings.virtual_keyboard_opacity = JsonInt(
         root.get(), "virtual_keyboard_opacity", settings.virtual_keyboard_opacity);
     settings.virtual_keyboard_x = JsonInt(root.get(), "virtual_keyboard_x", settings.virtual_keyboard_x);
@@ -454,11 +492,19 @@ bool SaveStreamSettings(const StreamSettings& settings)
         root.get(), "queue_notify_threshold", json_integer(clean.queue_notify_threshold));
 #if defined(NXNOW_MOBILE)
     json_object_set_new(root.get(), "mobile_profile_version", json_integer(1));
+#if defined(PLATFORM_KNULLI)
+    json_object_set_new(root.get(), "knulli_profile_version", json_integer(1));
+#endif
     json_object_set_new(root.get(), "audio_volume_scale_version", json_integer(1));
 #if defined(PLATFORM_IOS)
     json_object_set_new(root.get(), "video_codec_version", json_integer(1));
 #endif
 #endif
+    json_object_set_new(root.get(), "dpad_left_stick", json_boolean(clean.dpad_left_stick));
+    json_object_set_new(root.get(), "select_stick_clicks", json_boolean(clean.select_stick_clicks));
+    json_object_set_new(root.get(), "select_dpad", json_boolean(clean.select_dpad));
+    json_object_set_new(root.get(), "select_face_stick", json_boolean(clean.select_face_stick));
+    json_object_set_new(root.get(), "picture_fit", json_string(clean.picture_fit.c_str()));
     json_object_set_new(root.get(), "touch_controls", json_boolean(clean.touch_controls));
     json_object_set_new(root.get(), "virtual_keyboard", json_boolean(clean.virtual_keyboard));
     json_object_set_new(root.get(), "keyboard_button", json_boolean(clean.keyboard_button));
@@ -468,6 +514,7 @@ bool SaveStreamSettings(const StreamSettings& settings)
     json_object_set_new(root.get(), "touch_toggle_opacity", json_integer(clean.touch_toggle_opacity));
     json_object_set_new(root.get(), "keyboard_button_opacity", json_integer(clean.keyboard_button_opacity));
     json_object_set_new(root.get(), "virtual_keyboard_size", json_integer(clean.virtual_keyboard_size));
+    json_object_set_new(root.get(), "interface_size", json_integer(clean.interface_size));
     json_object_set_new(root.get(), "virtual_keyboard_opacity", json_integer(clean.virtual_keyboard_opacity));
     json_object_set_new(root.get(), "virtual_keyboard_x", json_integer(clean.virtual_keyboard_x));
     json_object_set_new(root.get(), "virtual_keyboard_y", json_integer(clean.virtual_keyboard_y));

@@ -15,6 +15,7 @@
 #include "nte_credentials.hpp"
 #include "stream_end_policy.hpp"
 #include "stream_overlay_policy.hpp"
+#include "input/select_combos.hpp"
 #include "stream_overlay_view.hpp"
 #include "stream_settings.hpp"
 #include "power_clocks.hpp"
@@ -233,12 +234,19 @@ private:
     std::chrono::steady_clock::time_point intro_escape_until_ {};
     std::chrono::steady_clock::time_point intro_notice_until_ {};
     std::chrono::steady_clock::time_point intro_start_until_ {};
-    std::chrono::steady_clock::time_point wow_r3_until_ {};
     nxnow::input::LauncherMouseController launcher_mouse_;
     nxnow::input::MouseButtonDelivery mouse_button_delivery_;
     bool launcher_mouse_left_desired_ = false;
     bool launcher_mouse_right_desired_ = false;
     int mouse_speed_percent_ = 100;
+    // "D-pad as left stick": the game gets each controller's D-pad as its left stick.
+    bool dpad_left_stick_ = false;
+    // Select + L1 / R1: L3 / R3; Select + D-pad: the D-pad; Select + A / B /
+    // X / Y: the right stick (settings).
+    bool select_stick_clicks_ = false;
+    bool select_dpad_ = false;
+    bool select_face_stick_ = false;
+    std::array<nxnow::input::SelectCombos, nxnow::input::kRemoteControllerCount> select_combos_ {};
     nxnow::input::KeyboardLayout keyboard_layout_ = nxnow::input::KeyboardLayout::Us;
     int battery_percent_ = -1;
     std::chrono::steady_clock::time_point battery_sampled_at_ {};
@@ -284,8 +292,6 @@ private:
     int touch_pointer_stream_width_ = 0;
     int touch_pointer_stream_height_ = 0;
     nxnow::input::KeyboardOpenChord keyboard_open_chord_;
-    nxnow::input::KeyboardCloseChord keyboard_close_chord_;
-    nxnow::input::WowChatChord wow_chat_chord_;
     bool keyboard_chat_mode_ = false;
     bool keyboard_ui_blocked_ = false;
     nxnow::input::VirtualKeyboardCapture virtual_keyboard_capture_;
@@ -330,8 +336,6 @@ private:
     // way to the controller if one connects, unless the player chose a mode.
     bool touch_mouse_by_default_ = false;
     bool touch_keyboard_requested_ = false;
-    // View and Menu held together on screen: since when (exit chord).
-    std::chrono::steady_clock::time_point touch_view_menu_since_ {};
     std::array<nxnow::input::ShortcutTapReplay, nxnow::input::kRemoteControllerCount> shortcut_tap_replay_ {};
     std::chrono::steady_clock::time_point touch_started_at_ {};
     bool mobile_events_subscribed_ = false;

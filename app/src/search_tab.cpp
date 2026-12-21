@@ -5,6 +5,7 @@
 #include "game_card_view.hpp"
 #include "game_detail_view.hpp"
 #include "membership_label.hpp"
+#include "purple_keyboard_view.hpp"
 #include "ui_helpers.hpp"
 
 #include <algorithm>
@@ -155,6 +156,15 @@ void SearchTab::EnsureSessionLoaded()
 
 void SearchTab::OpenSearchIme()
 {
+    if (ui::PurpleKeyboardEnabled())
+    {
+        ui::OpenPurpleKeyboard(Tr("Search Games"), search_query_, {}, [this](const std::string& text) {
+            search_query_ = text;
+            visible_limit_ = kInitialVisibleResultLimit;
+            RebuildResults();
+        });
+        return;
+    }
     brls::Application::getImeManager()->openForText(
         [this](std::string text) {
             search_query_ = std::move(text);

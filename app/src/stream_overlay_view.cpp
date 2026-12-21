@@ -177,11 +177,11 @@ void StreamOverlayView::draw(NVGcontext* vg, float x, float y, float width, floa
         nvgRestore(vg);
     }
 #if defined(NXNOW_MOBILE)
-    static constexpr const char* keys[] = {"View + Menu", "R3 + RT", "Keyboard strip", "B", "Hold View + Menu", "Hold Menu", "Touch", "LB + X"};
+    static constexpr const char* keys[] = {"LB + RB + View", "Menu + View", "Keyboard strip", "B", "Hold Menu + View", "Hold Menu", "Touch", "LB + X"};
 #else
-    static constexpr const char* keys[] = {"Minus + Plus", "R3 + ZR", "Keyboard strip", "B", "+ + − + ZL + ZR", "Hold +", "Touch", "L + X"};
+    static constexpr const char* keys[] = {"L + R + −", "+ and −", "Keyboard strip", "B", "Hold + and −", "Hold +", "Touch", "L + X"};
 #endif
-    static constexpr const char* actions[] = {"Show or hide stream stats", "On-screen keyboard", "Esc, Win and Windows shortcuts", "Close menu or keyboard", "Exit the stream", "Xbox Guide button", "Remote pointer", "NTE auto-login"};
+    static constexpr const char* actions[] = {"Show or hide stream stats", "On-screen keyboard", "Esc, Win and Windows shortcuts", "Close menu or keyboard", "Exit the stream (5 seconds)", "Xbox Guide button", "Remote pointer", "NTE auto-login"};
     for (size_t index = 0; index < (display_.nte_session ? 8u : 7u); ++index)
     {
         const float sy = 358 + static_cast<float>(index) * 32;

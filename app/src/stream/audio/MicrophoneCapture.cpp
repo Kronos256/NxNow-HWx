@@ -7,6 +7,9 @@
 #if defined(__SWITCH2__)
 #include <switch2/services/audu.h>
 #endif
+#elif defined(NXNOW_SDL2)
+// Knulli: the handheld's SDL2 records into a queue, at 48 kHz mono.
+#include <SDL2/SDL.h>
 #else
 // Phones: SDL3 records the default microphone, already converted to 48 kHz mono.
 #include <SDL3/SDL.h>
@@ -86,10 +89,14 @@ std::string ListInputDevices()
 // Only the number of inputs: phone device names can carry the owner's name.
 std::string ListInputDevices()
 {
+#if defined(NXNOW_SDL2)
+    return std::to_string(std::max(0, SDL_GetNumAudioDevices(1)));
+#else
     int count = 0;
     SDL_AudioDeviceID* devices = SDL_GetAudioRecordingDevices(&count);
     SDL_free(devices);
     return std::to_string(count);
+#endif
 }
 #endif
 
@@ -109,6 +116,9 @@ struct MicrophoneCapture::Impl {
 #if defined(__SWITCH__)
     std::array<AudioInBuffer, kCaptureBufferCount> buffers {};
     std::array<uint8_t*, kCaptureBufferCount> storage {};
+#elif defined(NXNOW_SDL2)
+    SDL_AudioDeviceID stream = 0;
+    std::vector<int16_t> capture;
 #else
     SDL_AudioStream* stream = nullptr;
     std::vector<int16_t> capture;
@@ -213,6 +223,57 @@ struct MicrophoneCapture::Impl {
         audinExit();
         device_open = false;
         pending.clear();
+    }
+
+#elif defined(NXNOW_SDL2)
+    bool open_device(bool log_failure) {
+        SDL_AudioSpec spec {};
+        spec.freq = kSampleRate;
+        spec.format = AUDIO_S16SYS;
+        spec.channels = 1;
+        spec.samples = 512;
+        stream = SDL_OpenAudioDevice(nullptr, 1, &spec, nullptr, 0);
+        if (stream == 0) {
+            if (log_failure)
+                log(std::string("open_failed error=") + SDL_GetError() + " inputs=" + ListInputDevices());
+            return false;
+        }
+        SDL_PauseAudioDevice(stream, 0);
+        channels = 1;
+        capture.assign(static_cast<size_t>(kFrameSamples) * 2, 0);
+        pending.clear();
+        device_open = true;
+        device_opens.fetch_add(1, std::memory_order_relaxed);
+        log("open ok rate=48000 channels=1 frameMs=10 bitrate=" + std::to_string(kBitrate) +
+            " inputs=" + ListInputDevices());
+        return true;
+    }
+
+    void close_device() {
+        if (!device_open)
+            return;
+        SDL_CloseAudioDevice(stream);
+        stream = 0;
+        device_open = false;
+        pending.clear();
+    }
+
+    // Reads what SDL has recorded; false when nothing arrived within ~20 ms.
+    bool read_captured() {
+        bool got_data = false;
+        for (int wait = 0; wait < 4 && running.load(std::memory_order_acquire); ++wait) {
+            const Uint32 bytes = SDL_DequeueAudio(stream, capture.data(),
+                static_cast<Uint32>(capture.size() * sizeof(int16_t)));
+            if (bytes > 0) {
+                process(capture.data(), static_cast<size_t>(bytes) / sizeof(int16_t));
+                got_data = true;
+                continue;
+            }
+            if (got_data)
+                break;
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+        return got_data;
     }
 
 #else

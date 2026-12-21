@@ -4,13 +4,14 @@
 // opacity and place are settings, also changed in the game.
 
 #include "StreamView.hpp"
+#include "controller_layout.hpp"
+#include "input/face_button_swap.hpp"
 #include "localized_keyboard_policy.hpp"
 #include "localization.hpp"
 #include "nanovg_canvas.hpp"
 #include "stream_settings.hpp"
 
 #if defined(NXNOW_MOBILE)
-#include "controller_layout.hpp"
 #include "platform/mobile_platform.hpp"
 #endif
 
@@ -96,21 +97,14 @@ void StreamView::UpdateGameKeyboard(const brls::ControllerState& state, std::chr
         return;
     using namespace nxnow::keyboard;
     Pad pad;
-#if defined(NXNOW_MOBILE)
-    // A, B, X and Y as the game gets them (Swap A/B and X/Y included).
+    // A, B, X and Y as the game and the menus get them: "Swap A/B and X/Y"
+    // ("Xbox mapping" on the Switch) swaps them here too.
     const std::uint16_t face = nxnow::MapFaceButtons(controller_layout_, state.buttons[brls::BUTTON_A],
         state.buttons[brls::BUTTON_B], state.buttons[brls::BUTTON_X], state.buttons[brls::BUTTON_Y]);
     if (face & nxnow::kXboxButtonA) pad.buttons |= kA;
     if (face & nxnow::kXboxButtonB) pad.buttons |= kB;
     if (face & nxnow::kXboxButtonX) pad.buttons |= kX;
     if (face & nxnow::kXboxButtonY) pad.buttons |= kY;
-#else
-    // The letters printed on the Switch's buttons, whatever the game's mapping.
-    if (state.buttons[brls::BUTTON_A]) pad.buttons |= kA;
-    if (state.buttons[brls::BUTTON_B]) pad.buttons |= kB;
-    if (state.buttons[brls::BUTTON_X]) pad.buttons |= kX;
-    if (state.buttons[brls::BUTTON_Y]) pad.buttons |= kY;
-#endif
     if (state.buttons[brls::BUTTON_UP]) pad.buttons |= kUp;
     if (state.buttons[brls::BUTTON_DOWN]) pad.buttons |= kDown;
     if (state.buttons[brls::BUTTON_LEFT]) pad.buttons |= kLeft;
@@ -271,12 +265,14 @@ void StreamView::DrawGameKeyboard(NVGcontext* vg)
             : nxnow::Tr("Keyboard opacity") + "  " + std::to_string(std::lround(game_keyboard_opacity_ * 100)) + " %";
     else
 #if defined(NXNOW_MOBILE)
-        view.hint = "A  " + nxnow::Tr("Type") + "    B  " + nxnow::Tr("Delete") + "    X  " + nxnow::Tr("Space") +
-                    "    Y  " + nxnow::Tr("Shift") + "    L3  @#&\nMenu  " + nxnow::Tr("Send") + "    View  " +
+        view.hint = nxnow::input::FaceButtonsLegend(nxnow::input::SwapsFaceButtons(controller_layout_),
+                        nxnow::Tr("Type"), nxnow::Tr("Delete"), nxnow::Tr("Space"), nxnow::Tr("Shift")) +
+                    "    L3  @#&\nMenu  " + nxnow::Tr("Send") + "    View  " +
                     nxnow::Tr("Close") + "    LB / RB  " + nxnow::Tr("Opacity") + "    LT / RT  " + nxnow::Tr("Size");
 #else
-        view.hint = "A  " + nxnow::Tr("Type") + "    B  " + nxnow::Tr("Delete") + "    X  " + nxnow::Tr("Space") +
-                    "    Y  " + nxnow::Tr("Shift") + "    L3  @#&\n+  " + nxnow::Tr("Send") + "    -  " +
+        view.hint = nxnow::input::FaceButtonsLegend(nxnow::input::SwapsFaceButtons(controller_layout_),
+                        nxnow::Tr("Type"), nxnow::Tr("Delete"), nxnow::Tr("Space"), nxnow::Tr("Shift")) +
+                    "    L3  @#&\n+  " + nxnow::Tr("Send") + "    -  " +
                     nxnow::Tr("Close") + "    L / R  " + nxnow::Tr("Opacity") + "    ZL / ZR  " + nxnow::Tr("Size");
 #endif
     nxnow::ui::NanoVgCanvas canvas(vg, keyboard_view_[0], keyboard_view_[1]);

@@ -268,6 +268,7 @@ AuthSession GfnClient::LoginWithQrCode(const LoginProvider& provider,
     {
         QrLoginChallenge challenge;
         challenge.user_code = "WXYZ-1234";
+        challenge.verification_uri = "https://example.test/nvidia-qr";
         challenge.verification_uri_complete = "https://example.test/nvidia-qr?code=WXYZ-1234";
         on_challenge(challenge);
         while (!qr_approved && !cancelled()) std::this_thread::sleep_for(std::chrono::milliseconds(10));

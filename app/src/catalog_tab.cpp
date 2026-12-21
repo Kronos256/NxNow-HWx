@@ -9,6 +9,7 @@
 #include "ui_action_guard.hpp"
 #include "ui_helpers.hpp"
 #include "localization.hpp"
+#include "purple_keyboard_view.hpp"
 #include "ui_theme.hpp"
 #include "ui_text_policy.hpp"
 #include "manual_library_policy.hpp"
@@ -177,23 +178,30 @@ void CatalogTab::BeginSearch()
     const auto alive = alive_;
     const auto generation = AppState::Instance().session_generation();
     brls::Application::giveFocus(search_button_);
-    brls::Application::getImeManager()->openForText(
-        [this, alive, generation](std::string text) {
-            if (!alive->load() || AppState::Instance().session_generation() != generation)
+    auto apply = [this, alive, generation](std::string text) {
+        if (!alive->load() || AppState::Instance().session_generation() != generation)
+            return;
+        RunUiAction("catalog.search.result", [this, text = std::move(text)]() mutable {
+            if (loading_)
                 return;
-            RunUiAction("catalog.search.result", [this, text = std::move(text)]() mutable {
-                if (loading_)
-                    return;
-                MoveFocusBeforeDestroy(list_container_, search_button_);
-                search_query_ = std::move(text);
-                page_index_ = 0;
-                if (AppState::Instance().HasSession())
-                    ReloadCatalog();
-                else
-                    RebuildList();
-            });
-        },
-        Tr("Search Catalog"), Tr("Enter a title to filter games"), 64, search_query_);
+            MoveFocusBeforeDestroy(list_container_, search_button_);
+            search_query_ = std::move(text);
+            page_index_ = 0;
+            if (AppState::Instance().HasSession())
+                ReloadCatalog();
+            else
+                RebuildList();
+        });
+    };
+    // The purple keyboard; the catalog is searched once it closes.
+    if (ui::PurpleKeyboardEnabled())
+    {
+        ui::OpenPurpleKeyboard(Tr("Search Catalog"), search_query_, {},
+                               [apply](const std::string& text) { apply(text); });
+        return;
+    }
+    brls::Application::getImeManager()->openForText(std::move(apply), Tr("Search Catalog"),
+                                                     Tr("Enter a title to filter games"), 64, search_query_);
 }
 
 brls::View* CatalogTab::getDefaultFocus() { return first_card_ ? first_card_ : search_button_; }

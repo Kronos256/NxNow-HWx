@@ -666,7 +666,6 @@ bool SettingsTab::ChooseClockMhz(const std::string& title, std::vector<int> valu
     return true;
 }
 
-#if defined(NXNOW_MOBILE)
 bool SettingsTab::ToggleOption(bool StreamSettings::*option)
 {
     draft_settings_.*option = !(draft_settings_.*option);
@@ -674,6 +673,47 @@ bool SettingsTab::ToggleOption(bool StreamSettings::*option)
     return true;
 }
 
+#if defined(NXNOW_MOBILE)
+namespace
+{
+constexpr std::array<const char*, 3> kPictureFits {"fit", "stretch", "zoom"};
+constexpr std::array<const char*, 3> kPictureFitLabels {
+    "Whole picture (black bars)", "Stretched (full screen)", "Zoomed (full screen)"};
+}
+
+const char* SettingsTab::PictureFitLabel(const std::string& fit)
+{
+    for (std::size_t i = 0; i < kPictureFits.size(); ++i)
+        if (fit == kPictureFits[i])
+            return kPictureFitLabels[i];
+    return kPictureFitLabels[0];
+}
+
+bool SettingsTab::ChoosePictureFit(brls::View*)
+{
+    std::vector<std::string> labels;
+    int selected = 0;
+    for (std::size_t i = 0; i < kPictureFits.size(); ++i)
+    {
+        labels.push_back(Tr(kPictureFitLabels[i]));
+        if (draft_settings_.picture_fit == kPictureFits[i])
+            selected = static_cast<int>(i);
+    }
+    const auto alive = alive_;
+    auto* dropdown = new brls::Dropdown(Tr("Picture format"), labels,
+        [this, alive](int index) {
+            if (!alive->load() || index < 0 || static_cast<std::size_t>(index) >= kPictureFits.size())
+                return;
+            draft_settings_.picture_fit = kPictureFits[static_cast<std::size_t>(index)];
+            MarkDirty();
+            UpdateOptionValues();
+        }, selected);
+    brls::Application::pushActivity(new brls::Activity(dropdown));
+    return true;
+}
+#endif
+
+#if defined(NXNOW_MOBILE)
 bool SettingsTab::ChooseTouchLayout(brls::View*)
 {
     const auto alive = alive_;

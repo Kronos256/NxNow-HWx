@@ -9,13 +9,19 @@
 #include <curl/curl.h>
 
 #include <borealis.hpp>
-#if defined(NXNOW_MOBILE)
+#if defined(NXNOW_SDL2)
+// Knulli: a Linux program on the handheld's own SDL2.
+#include <SDL2/SDL.h>
+#include "input/builtin_pad_labels.hpp"
+#include "platform/mobile_platform.hpp"
+#elif defined(NXNOW_MOBILE)
 // iOS and Android start the app through SDL: main() becomes SDL_main.
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include "platform/mobile_platform.hpp"
 #endif
 #include <chrono>
+#include <cstdio>
 #include <cstdlib>
 #include <exception>
 #include <fstream>
@@ -23,6 +29,7 @@
 #include <utility>
 
 #include "main_activity.hpp"
+#include "input/face_button_swap.hpp"
 #include "app_paths.hpp"
 #include "StreamView.hpp"
 #include "stream/ffmpeg/AVFrameHolder.hpp"
@@ -132,6 +139,9 @@ namespace
 void ShowStartupFailure(const std::string& message)
 {
     AppendBootLog("startup failure: " + message);
+#if defined(PLATFORM_KNULLI)
+    std::fprintf(stderr, "NxNow failed to start: %s\n", message.c_str());
+#endif
 #if defined(NXNOW_MOBILE)
     const std::string text = "NxNow failed to start.\n\n" + message;
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "NxNow", text.c_str(), nullptr);
@@ -147,10 +157,22 @@ int main(int argc, char* argv[])
         nxnow::shortcut::SetExecutablePath(argv[0]);
     auto launch_request = nxnow::shortcut::ReadLaunchRequest(argc, argv);
 
+#if defined(PLATFORM_KNULLI)
+    // Borealis's log reaches the port's log.txt line by line, even on a crash.
+    setvbuf(stdout, nullptr, _IOLBF, 0);
+    // The handheld's printed A confirms, as in Knulli's menu (before SDL
+    // reads the mapping).
+    if (const char* mapping = std::getenv("SDL_GAMECONTROLLERCONFIG"))
+        setenv("SDL_GAMECONTROLLERCONFIG", nxnow::input::BuiltInPadByLabels(mapping).c_str(), 1);
+#endif
 #if defined(NXNOW_MOBILE)
     std::string data_error;
     if (!nxnow::mobile::EnterDataDirectory(data_error))
     {
+#if defined(PLATFORM_KNULLI)
+        // No message box on the handheld's framebuffer: the port's log.txt.
+        std::fprintf(stderr, "NxNow failed to start: %s\n", data_error.c_str());
+#endif
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "NxNow", data_error.c_str(), nullptr);
         return EXIT_FAILURE;
     }
@@ -184,6 +206,10 @@ int main(int argc, char* argv[])
 
         AppendBootLog("boot: curl_global_init ok");
         AppendBootLog("boot: calling brls::Application::init()");
+#if defined(PLATFORM_KNULLI)
+        // The handheld's whole screen, at its own size (640 x 480 on most).
+        VideoContext::FULLSCREEN = true;  // Borealis declares it outside brls::
+#endif
 
         if (!brls::Application::init())
         {
@@ -195,7 +221,11 @@ int main(int argc, char* argv[])
         AppendBootLog("boot: brls::Application::init ok");
 #if defined(NXNOW_MOBILE)
         // Game sound and microphone (Borealis only starts video, events and controllers).
+#if defined(NXNOW_SDL2)
+        if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0)
+#else
         if (!SDL_InitSubSystem(SDL_INIT_AUDIO))
+#endif
             AppendBootLog(std::string("boot: SDL audio unavailable: ") + SDL_GetError());
 #endif
         brls::Application::getExitEvent()->subscribe([] {
@@ -212,11 +242,16 @@ int main(int argc, char* argv[])
         brls::Logger::setLogLevel(startup_settings.debug_diagnostics
                                       ? brls::LogLevel::LOG_DEBUG
                                       : brls::LogLevel::LOG_WARNING);
+#if defined(PLATFORM_KNULLI)
+        nxnow::mobile::SetInterfaceSize(startup_settings.interface_size);
+#endif
         brls::Application::createWindow("NxNow");
 #if defined(NXNOW_MOBILE)
         nxnow::mobile::SetAvoidNotch(startup_settings.avoid_notch);
 #endif
         nxnow::ui::InitializeThemeAndFonts();
+        // "Swap A/B and X/Y" ("Xbox mapping" on the Switch) also swaps the menus.
+        brls::Application::setSwapInputKeys(nxnow::input::SwapsFaceButtons(startup_settings.controller_layout));
         AppendBootLog("boot: window created");
 #ifdef __SWITCH2__
         AppendSwitch2DisplayLog();
@@ -226,11 +261,6 @@ int main(int argc, char* argv[])
         // BUTTON_START globally to Application::quit() before StreamView sees it.
         brls::Application::setGlobalQuit(false);
         brls::Application::setFPSStatus(false);
-        // The face-button mapping also swaps the interface buttons. Borealis
-        // dispatches its own swapped controller state, while the stream view
-        // builds the cloud input from the raw state with the same setting
-        // (MapFaceButtons); without this the UI needs B instead of A to confirm.
-        brls::Application::setSwapInputKeys(startup_settings.controller_layout == "Xbox");
 #if defined(NXNOW_LINUX)
         // Frame-driven presentation: while a stream runs and no new decoded
         // frame is ready, skip drawing/presenting so we present once per

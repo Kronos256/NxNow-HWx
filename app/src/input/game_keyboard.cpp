@@ -338,7 +338,7 @@ void GameKeyboard::Show(const std::string& letters, KeyLabels labels, TypeableCh
     // The buttons that opened it wait to be let go.
     latched_ = true;
     repeat_bit_ = 0;
-    trigger_armed_ = 0;
+    lone_armed_ = 0;
     touches_.clear();
     holding_ = 0;
 }
@@ -391,18 +391,34 @@ KeyboardAction GameKeyboard::Update(const Pad& pad, Clock::time_point now, std::
     const std::uint32_t released = previous_ & ~buttons;
     previous_ = buttons;
 
-    // LT and RT resize when let go, if pressed alone and nothing joined
-    // them: RT + R3, which closes the keyboard, leaves its size alone.
-    constexpr std::uint32_t kTriggers = kLT | kRT;
-    if (pressed & ~kTriggers)
-        trigger_armed_ = 0;
-    if (pressed & kTriggers)
-        trigger_armed_ = (buttons == (pressed & kTriggers) && (pressed & kTriggers) != kTriggers) ? pressed : 0;
-    if (released & trigger_armed_)
+    // LB, RB, LT, RT, Menu and View act when let go, if pressed alone and
+    // nothing joined them: Menu + View (Start + Select), which closes the
+    // keyboard, neither sends nor closes it twice.
+    constexpr std::uint32_t kOnRelease = kLB | kRB | kLT | kRT | kMenu | kView;
+    if (pressed & ~kOnRelease)
+        lone_armed_ = 0;
+    if (pressed & kOnRelease)
     {
-        const bool smaller = (released & trigger_armed_) == kLT;
-        trigger_armed_ = 0;
-        return smaller ? KeyboardAction::Smaller : KeyboardAction::Larger;
+        const std::uint32_t lone = pressed & kOnRelease;
+        lone_armed_ = (buttons == lone && (lone & (lone - 1)) == 0) ? lone : 0;
+    }
+    if (released & lone_armed_)
+    {
+        switch (std::exchange(lone_armed_, 0u))
+        {
+        case kLB:
+            return KeyboardAction::MoreTransparent;
+        case kRB:
+            return KeyboardAction::LessTransparent;
+        case kLT:
+            return KeyboardAction::Smaller;
+        case kRT:
+            return KeyboardAction::Larger;
+        case kMenu:
+            return KeyboardAction::Submit;
+        default:
+            return KeyboardAction::Close;
+        }
     }
 
     const std::pair<std::uint32_t, std::pair<int, int>> moves[] = {
@@ -449,14 +465,6 @@ KeyboardAction GameKeyboard::Update(const Pad& pad, Clock::time_point now, std::
         keys_->ToggleSymbols();
         return KeyboardAction::None;
     }
-    if (pressed & kLB)
-        return KeyboardAction::MoreTransparent;
-    if (pressed & kRB)
-        return KeyboardAction::LessTransparent;
-    if (pressed & kMenu)
-        return KeyboardAction::Submit;
-    if (pressed & kView)
-        return KeyboardAction::Close;
     return KeyboardAction::None;
 }
 

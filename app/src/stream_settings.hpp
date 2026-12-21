@@ -8,12 +8,23 @@ namespace nxnow
 
 struct StreamSettings
 {
+#if defined(PLATFORM_KNULLI)
+    // A Knulli handheld decodes in software on its four small cores: the
+    // "Handheld" preset (540p, 30 FPS) by default.
+    std::string preset_id = "handheld";
+    std::string label     = "Handheld";
+    int width             = 960;
+    int height            = 540;
+    int fps               = 30;
+    int bitrate_kbps      = 5000;
+#else
     std::string preset_id = "balanced";
     std::string label     = "Balanced";
     int width             = 1280;
     int height            = 720;
     int fps               = 60;
     int bitrate_kbps      = 12000;
+#endif
 #if defined(PLATFORM_IOS)
     // AV1, H265 or H264: the device falls back to the next one it decodes
     // with its video chip (see video_codec_choice.hpp).
@@ -50,6 +61,18 @@ struct StreamSettings
 #else
     std::string controller_layout = "Switch";
 #endif
+    // For a controller without sticks: the game gets the D-pad as its left
+    // stick (input/dpad_left_stick.hpp).
+    bool dpad_left_stick = false;
+    // Select + L1 / R1 give the game L3 / R3, and Select + D-pad the D-pad
+    // while it is the left stick (input/select_combos.hpp).
+    bool select_stick_clicks = false;
+    bool select_dpad = false;
+    // Select + A / B / X / Y push the right stick toward the button's place.
+    bool select_face_stick = false;
+    // How the picture fills the screen: "fit" (whole picture, black bars
+    // where the shapes differ), "stretch" or "zoom" (video_picture_fit.hpp).
+    std::string picture_fit = "fit";
     std::string stream_mode = "Optimal";
     std::string image_quality_mode = "Adaptive";
     std::string interface_language = "auto";
@@ -80,6 +103,9 @@ struct StreamSettings
     // 0 left to 100 right, 0 top to 100 bottom.
     int virtual_keyboard_x = 50;
     int virtual_keyboard_y = 100;
+    // The whole interface, text included, in % of its size (Knulli's small
+    // screens: Settings › Interface size).
+    int interface_size = 100;
     std::string touch_layout;
 
     bool operator==(const StreamSettings&) const = default;

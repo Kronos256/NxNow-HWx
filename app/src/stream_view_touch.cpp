@@ -13,7 +13,17 @@
 #include "ui_theme.hpp"
 
 #include <borealis/platforms/sdl/sdl_platform.hpp>
+#if defined(NXNOW_SDL2)
+// Knulli's SDL2, which names the touch events differently (no touchscreen
+// there: none arrives; SDL2 has no cancelled finger).
+#include <SDL2/SDL.h>
+#define SDL_EVENT_FINGER_DOWN SDL_FINGERDOWN
+#define SDL_EVENT_FINGER_MOTION SDL_FINGERMOTION
+#define SDL_EVENT_FINGER_UP SDL_FINGERUP
+#define SDL_EVENT_FINGER_CANCELED SDL_LASTEVENT
+#else
 #include <SDL3/SDL.h>
+#endif
 
 #include <algorithm>
 #include <cmath>
@@ -31,10 +41,6 @@ struct SdlPlatformEvents : brls::SDLPlatform
         return &(static_cast<brls::SDLPlatform*>(platform)->*(&SdlPlatformEvents::otherEvent));
     }
 };
-
-// View and Menu held this long on screen add LT and RT: the exit chord
-// (− + ZL + ZR on a controller), which takes four fingers otherwise.
-constexpr auto kTouchExitHold = std::chrono::milliseconds(1500);
 
 // The on-screen controller's canvas, on NanoVG.
 class TouchNanoVgCanvas final : public nxnow::touch::TouchCanvas
@@ -134,7 +140,11 @@ void StreamView::HandleMobileEvent(SDL_Event* event)
     case SDL_EVENT_FINGER_CANCELED:
     {
         // The same identifier Borealis gives the finger in its touch states.
+#if defined(NXNOW_SDL2)
+        const int finger = static_cast<int>(event->tfinger.fingerId);
+#else
         const int finger = static_cast<int>(event->tfinger.fingerID);
+#endif
         float x = 0, y = 0;
         nxnow::mobile::FingerToInterface(event->tfinger.x, event->tfinger.y, x, y);
         x -= touch_origin_x_;
@@ -338,17 +348,6 @@ void StreamView::UpdateTouchControls(std::chrono::steady_clock::time_point now)
     // L3 + R3 is a choice too.
     if (touch_mouse_by_default_ && !launcher_mouse_.mouse_mode())
         touch_mouse_by_default_ = false;
-
-    const auto buttons = touch_pad_.State().buttons;
-    if ((buttons & nxnow::touch::kBack) && (buttons & nxnow::touch::kStart))
-    {
-        if (touch_view_menu_since_.time_since_epoch().count() == 0)
-            touch_view_menu_since_ = now;
-    }
-    else
-    {
-        touch_view_menu_since_ = {};
-    }
 }
 
 brls::ControllerState StreamView::TouchControllerState() const
@@ -375,12 +374,6 @@ brls::ControllerState StreamView::TouchControllerState() const
     state.buttons[xbox ? brls::BUTTON_A : brls::BUTTON_B] = held(nxnow::touch::kB);
     state.buttons[xbox ? brls::BUTTON_Y : brls::BUTTON_X] = held(nxnow::touch::kX);
     state.buttons[xbox ? brls::BUTTON_X : brls::BUTTON_Y] = held(nxnow::touch::kY);
-    if (touch_view_menu_since_.time_since_epoch().count() != 0 &&
-        std::chrono::steady_clock::now() - touch_view_menu_since_ >= kTouchExitHold)
-    {
-        state.buttons[brls::BUTTON_LT] = true;
-        state.buttons[brls::BUTTON_RT] = true;
-    }
     // Borealis's sticks grow downwards; XInput's upwards.
     state.axes[brls::LEFT_X] = Axis(pad.left_x);
     state.axes[brls::LEFT_Y] = -Axis(pad.left_y);
@@ -447,7 +440,11 @@ void StreamView::ReadMobileKeyboard()
 {
     // SDL's scancodes are the USB HID usages the Switch's keyboard reports.
     int count = 0;
+#if defined(NXNOW_SDL2)
+    const Uint8* keys = SDL_GetKeyboardState(&count);
+#else
     const bool* keys = SDL_GetKeyboardState(&count);
+#endif
     physical_keys_.reset();
     if (!keys)
         return;

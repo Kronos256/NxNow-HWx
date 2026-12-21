@@ -83,6 +83,35 @@ int main()
     Check(nxnow::LoadStreamSettings().controller_layout == "Xbox" &&
               nxnow::LoadStreamSettings().stream_mode == "Reinforced",
           "explicit Xbox and Renforcé survive restart");
+    Check(!nxnow::LoadStreamSettings().dpad_left_stick, "the D-pad stays the D-pad by default");
+    migrated.dpad_left_stick = true;
+    Check(nxnow::SaveStreamSettings(migrated) && nxnow::LoadStreamSettings().dpad_left_stick,
+          "D-pad as left stick survives restart");
+    Check(nxnow::LoadStreamSettings().interface_size == 100, "the interface keeps its size by default");
+    migrated.interface_size = 130;
+    Check(nxnow::SaveStreamSettings(migrated) && nxnow::LoadStreamSettings().interface_size == 130,
+          "the interface size survives restart");
+    migrated.interface_size = 900;
+    Check(nxnow::SaveStreamSettings(migrated) && nxnow::LoadStreamSettings().interface_size == 200,
+          "the interface size stays within 100 to 200 %");
+    migrated.interface_size = 100;
+    {
+        const auto defaults = nxnow::LoadStreamSettings();
+        Check(!defaults.select_stick_clicks && !defaults.select_dpad && defaults.picture_fit == "fit",
+              "Select combinations off and the whole picture by default");
+        auto changed = migrated;
+        changed.select_stick_clicks = true;
+        changed.select_dpad = true;
+        changed.picture_fit = "zoom";
+        Check(nxnow::SaveStreamSettings(changed), "Select combinations and picture format save");
+        const auto loaded = nxnow::LoadStreamSettings();
+        Check(loaded.select_stick_clicks && loaded.select_dpad && loaded.picture_fit == "zoom",
+              "Select combinations and picture format round trip");
+        changed.picture_fit = "sideways";
+        Check(nxnow::SaveStreamSettings(changed) && nxnow::LoadStreamSettings().picture_fit == "fit",
+              "an unknown picture format falls back to the whole picture");
+        Check(nxnow::SaveStreamSettings(migrated), "settings restored");
+    }
     Write("", R"({"controller_layout":"Switch","controller_layout_version":1,"stream_mode":"Pushed"})");
     Check(nxnow::LoadStreamSettings().stream_mode == "Reinforced",
           "the former reliability profile migrates to Renforcé");

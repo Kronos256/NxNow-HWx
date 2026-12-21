@@ -140,8 +140,9 @@ int FFmpegVideoDecoder::setup(int video_format, int width, int height,
     }
 
     int perf_lvl = LOW_LATENCY_DECODE;
-#if defined(PLATFORM_SWITCH)
-    // H.264 deblocking is one of the largest software decode costs on Tegra X1.
+#if defined(PLATFORM_SWITCH) || defined(PLATFORM_KNULLI)
+    // H.264 deblocking is one of the largest software decode costs on Tegra X1
+    // (and on the Cortex-A53 of a Knulli handheld).
     // The cloud stream is already filtered by the encoder, so trading a small
     // amount of edge quality for stable frame time is preferable to frame loss.
     if (!m_uses_hardware_frames)
@@ -401,6 +402,23 @@ int FFmpegVideoDecoder::submit_decode_unit(uint8_t* indata, int inlen, int64_t p
             }
             m_frames_out++;
             decoded_frames++;
+            if (m_frame->width != m_logged_width || m_frame->height != m_logged_height) {
+                m_logged_width = m_frame->width;
+                m_logged_height = m_frame->height;
+                brls::Logger::info("FFmpeg: stream picture {}x{}", m_logged_width, m_logged_height);
+            }
+#if defined(PLATFORM_KNULLI)
+            // The handheld has no overlay to read: log the decode rate.
+            const auto now = std::chrono::steady_clock::now();
+            if (m_rate_frames++ == 0)
+                m_rate_start = now;
+            const auto elapsed = std::chrono::duration<double>(now - m_rate_start).count();
+            if (elapsed >= 10.0) {
+                brls::Logger::info("FFmpeg: decoded {:.1f} frames per second", (m_rate_frames - 1) / elapsed);
+                m_rate_frames = 1;
+                m_rate_start = now;
+            }
+#endif
             AVFrameHolder::instance().push(m_frame);
         }
         return decode_error;

@@ -4,6 +4,7 @@
 
 #include "../ffmpeg/IFFmpegVideoDecoder.hpp"
 #include "../../stream_thread_priority.hpp"
+#include "../../video_picture_fit.hpp"
 
 #include <borealis.hpp>
 #include <glad/glad.h>
@@ -496,15 +497,12 @@ bool VideoSurface::Draw(bool& new_picture, int& picture_width, int& picture_heig
     glEnableVertexAttribArray(0);
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, nullptr);
 
-    const float frame_aspect = static_cast<float>(picture_height_) / static_cast<float>(picture_width_);
-    const float screen_aspect = static_cast<float>(area_height) / static_cast<float>(area_width);
-    if (frame_aspect > screen_aspect) {
-        const float multiplier = frame_aspect / screen_aspect;
-        glUniform4f(uv_data_location_, 0.5f - 0.5f * (1.0f / multiplier), 0.0f, multiplier, 1.0f);
-    } else {
-        const float multiplier = screen_aspect / frame_aspect;
-        glUniform4f(uv_data_location_, 0.0f, 0.5f - 0.5f * (1.0f / multiplier), 1.0f, multiplier);
-    }
+    // Whole, stretched or zoomed, as the settings ask (video_picture_fit.hpp).
+    const auto uv = nxnow::video::PictureUv(
+        static_cast<float>(picture_width_), static_cast<float>(picture_height_),
+        static_cast<float>(area_width), static_cast<float>(area_height),
+        nxnow::video::CurrentPictureFit());
+    glUniform4f(uv_data_location_, uv[0], uv[1], uv[2], uv[3]);
     glUniform4f(crop_location_, crop_[0], crop_[1], crop_[2], crop_[3]);
     glUniform1i(texture_location_, 0);
     glActiveTexture(GL_TEXTURE0);

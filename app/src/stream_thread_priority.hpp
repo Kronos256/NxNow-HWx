@@ -4,7 +4,7 @@
 // work. A network read that comes late lets the socket overflow, and the
 // packets lost then cost a whole picture. Switch and desktop: unchanged.
 
-#if defined(__ANDROID__)
+#if defined(__ANDROID__) || defined(PLATFORM_KNULLI)
 #include <sys/resource.h>
 #include <unistd.h>
 #elif defined(PLATFORM_IOS)
@@ -23,8 +23,9 @@ enum class StreamThread
 // For the calling thread. True when the system accepted it.
 inline bool RaiseStreamThreadPriority(StreamThread thread)
 {
-#if defined(__ANDROID__)
-    // Android's own levels: -10 for video, -8 for display.
+#if defined(__ANDROID__) || defined(PLATFORM_KNULLI)
+    // Android's own levels: -10 for video, -8 for display (Knulli runs ports
+    // as root, which may raise them too).
     const int nice = thread == StreamThread::Network ? -10 : -8;
     return setpriority(PRIO_PROCESS, static_cast<id_t>(gettid()), nice) == 0;
 #elif defined(PLATFORM_IOS)

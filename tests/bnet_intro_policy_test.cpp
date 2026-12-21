@@ -41,24 +41,24 @@ int main()
         assert(blocked.Update(true, false, true, 6002).fire);
     }
 
-    // Exercise the actual two policies together: stats and the four-button
-    // exit consume their entire chord, including either release order.
-    std::array press {1, 2, 4, 8};
+    // Exercise the actual two policies together: Menu + View held 5 seconds
+    // end the session once and never skip the intro, in either order.
+    std::array press {1, 2};
     do {
         BnetIntroShortcut intro;
         StreamShortcutChord shortcuts;
         int held = 0, exits = 0, skips = 0;
         std::int64_t now = 0;
         auto poll = [&] {
-            const auto s = shortcuts.Update(held & 2, held & 1, held & 4, held & 8, true, now);
-            const auto i = intro.Update(held & 1, held & 14, true, now);
+            const auto s = shortcuts.Update(held & 2, held & 1, false, false, false, true, true, now);
+            const auto i = intro.Update(held & 1, held & 2, true, now);
             exits += s.exit_stream;
             skips += i.fire;
-            assert(!i.tap_start);
+            assert(!i.tap_start && !s.toggle_keyboard);
             now += 200;
         };
         for (int button : press) { held |= button; poll(); }
-        for (int frame = 0; frame < 20; ++frame) poll();
+        for (int frame = 0; frame < 30; ++frame) poll();
         for (int button : press) { held &= ~button; poll(); }
         assert(exits == 1 && skips == 0);
     } while (std::next_permutation(press.begin(), press.end()));
@@ -67,13 +67,13 @@ int main()
         BnetIntroShortcut intro;
         StreamShortcutChord shortcuts;
         intro.Update(plus_first, !plus_first, true, 0);
-        shortcuts.Update(!plus_first, plus_first, false, false, true, 0);
+        shortcuts.Update(!plus_first, plus_first, false, false, false, true, true, 0);
         for (int now = 100; now <= 3000; now += 100)
         {
             assert(!intro.Update(true, true, true, now).fire);
-            shortcuts.Update(true, true, false, false, true, now);
+            shortcuts.Update(true, true, false, false, false, true, true, now);
         }
-        assert(shortcuts.Update(false, false, false, false, true, 3001).toggle_stats);
+        assert(shortcuts.Update(false, false, false, false, false, true, true, 3001).toggle_keyboard);
         const auto result = intro.Update(false, false, true, 3001);
         assert(!result.fire && !result.tap_start);
     }

@@ -1,6 +1,6 @@
 # NxNow-HWx — GeForce NOW for ROCKNIX (Rockchip RK3566)
 
-A fork of **[NxNow](https://github.com/kazar-root/NxNow)** (by **KazaR-RooT**, currently **V0.2j**) for **ROCKNIX** handhelds (also works on **KNULLI**) with a **Rockchip RK3566** SoC, under aarch64 Linux, with **hardware H.264 decoding on the Hantro VPU** and a **direct-KMS mode that bypasses the compositor**. This fork is by **Kronos256** and tracks upstream **V0.2j**.
+A fork of **[NxNow](https://github.com/kazar-root/NxNow)** (by **KazaR-RooT**, currently **V0.3c**) for **ROCKNIX** handhelds (also works on **KNULLI**) with a **Rockchip RK3566** SoC, under aarch64 Linux, with **hardware H.264 decoding on the Hantro VPU** and a **direct-KMS mode that bypasses the compositor**. This fork is by **Kronos256** and tracks upstream **V0.3c**.
 
 Tested on a **Powkiddy RGB10MAX3** running **ROCKNIX** (RK3566, Mali-G52, Hantro `rockchip,rk3568-vpu-dec`, 720×1280 DSI panel; same SoC as the RGB30).
 
@@ -44,7 +44,7 @@ Adds `drm_timing`, `present_swap`, `ui_frame`, `slow_present` / `slow_frame` and
 
 ## Releases / Builds (ROCKNIX)
 
-These builds are **for ROCKNIX** (RK3566 handhelds; KNULLI is compatible). Every release is published on the **[Releases](https://github.com/Kronos256/NxNow-HWx/releases)** page as **`V0.2j-HWx-rN-ROCKNIX.zip`** (upstream **NxNow V0.2j** plus the RK3566 work). Unzip at the root of the Ports folder: you get `NxNow-HWx.sh` (Wayland/KWin) and `NxNow-KMS.sh` (direct scanout) next to an `NxNow-HWx/` app folder, then refresh the games list. Each row below lists only what changed since the previous build.
+These builds are **for ROCKNIX** (RK3566 handhelds; KNULLI is compatible). Every release is published on the **[Releases](https://github.com/Kronos256/NxNow-HWx/releases)** page as **`V0.3c-HWx-rN-ROCKNIX.zip`** (upstream **NxNow V0.3c** plus the RK3566 work). Unzip at the root of the Ports folder: you get `NxNow-HWx.sh` (Wayland/KWin) and `NxNow-KMS.sh` (direct scanout) next to an `NxNow-HWx/` app folder, then refresh the games list. Each row below lists only what changed since the previous build.
 
 | Build | Base | Summary |
 | --- | --- | --- |

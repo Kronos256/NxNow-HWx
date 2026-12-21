@@ -1,121 +1,197 @@
 #include "stream_overlay_policy.hpp"
 
-#include <algorithm>
-#include <array>
 #include <cassert>
+#include <cstdint>
+#include <initializer_list>
+
+namespace
+{
+using nxnow::input::StreamShortcutChord;
+using nxnow::input::StreamShortcutDecision;
+
+constexpr int kSelect = 1, kStart = 2, kLB = 4, kRB = 8;
+
+struct Run
+{
+    StreamShortcutChord chord;
+    std::int64_t now = 1000;
+    bool keyboard_open = false;
+    bool allow_keyboard = true;
+    bool allow_stats = true;
+    int stats = 0, keyboards = 0, exits = 0;
+
+    StreamShortcutDecision Step(int held, std::int64_t frame_ms = 16)
+    {
+        const auto d = chord.Update(held & kSelect, held & kStart, held & kLB, held & kRB, keyboard_open,
+                                    allow_keyboard, allow_stats, now);
+        now += frame_ms;
+        stats += d.toggle_stats;
+        keyboards += d.toggle_keyboard;
+        exits += d.exit_stream;
+        return d;
+    }
+};
+} // namespace
 
 int main()
 {
-    using nxnow::input::StreamShortcutChord;
-    // Every press/release ordering of the four-button exit, including a
-    // deliberately slow press, fires once and never toggles the statistics.
-    for (bool allow_stats : {false, true})
+    // Start + Select tapped, in any order and let go in any order: the
+    // keyboard toggles once, on release; the game gets neither button.
+    for (int first : {kSelect, kStart, kSelect | kStart})
     {
-        std::array press {1, 2, 4, 8};
-        do
+        for (int release_first : {kSelect, kStart})
         {
-            std::array release {1, 2, 4, 8};
-            do
-            {
-                StreamShortcutChord chord;
-                int held = 0;
-                int exits = 0;
-                int toggles = 0;
-                std::int64_t now = 0;
-                auto update = [&] {
-                    const auto decision = chord.Update(
-                        held & 1, held & 2, held & 4, held & 8, allow_stats, now);
-                    now += 250;
-                    exits += decision.exit_stream;
-                    toggles += decision.toggle_stats;
-                    return decision;
-                };
-                for (int button : press)
-                {
-                    held |= button;
-                    update();
-                    if (held != 15)
-                        assert(exits == 0);
-                }
-                assert(exits == 1);
-                for (int frame = 0; frame < 60; ++frame)
-                    assert(update().capture);
-                for (int button : release)
-                {
-                    held &= ~button;
-                    assert(update().capture);
-                }
-                assert(exits == 1 && toggles == 0);
-                assert(!update().capture);
-                held = 15;
-                assert(update().exit_stream);
-                assert(exits == 2 && toggles == 0);
-            } while (std::next_permutation(release.begin(), release.end()));
-        } while (std::next_permutation(press.begin(), press.end()));
-    }
-    // Two-button stats toggle: either order, either release order, no repeat
-    // while held, and no input leakage between the two releases.
-    for (int first : {1, 2, 3})
-    {
-        for (int release_first : {1, 2})
-        {
-            StreamShortcutChord chord;
-            std::int64_t now = 1000;
+            Run r;
             for (int repeat = 0; repeat < 3; ++repeat)
             {
-                auto poll = [&](int held) {
-                    return chord.Update(held & 1, held & 2, false, false, true, now++);
-                };
-                assert(!poll(first).toggle_stats);
-                assert(!poll(3).toggle_stats);
-                for (int frame = 0; frame < 120; ++frame)
+                auto d = r.Step(first);
+                assert(d.capture && !d.toggle_keyboard);
+                d = r.Step(kSelect | kStart);
+                assert(d.capture && d.chord && !d.toggle_keyboard);
+                for (int frame = 0; frame < 60; ++frame)
                 {
-                    const auto d = poll(3);
-                    assert(d.capture && !d.toggle_stats && !d.exit_stream);
+                    d = r.Step(kSelect | kStart);
+                    assert(d.capture && !d.toggle_keyboard && !d.exit_stream && !d.toggle_stats);
                 }
-                assert(!poll(3 & ~release_first).toggle_stats);
-                auto d = poll(0);
-                assert(d.toggle_stats && d.capture && !d.exit_stream);
-                d = poll(0);
-                assert(!d.toggle_stats && !d.capture);
+                d = r.Step((kSelect | kStart) & ~release_first);
+                assert(d.capture && !d.toggle_keyboard);
+                d = r.Step(0);
+                assert(d.toggle_keyboard && d.capture);
+                d = r.Step(0);
+                assert(!d.capture && !d.toggle_keyboard);
             }
+            assert(r.keyboards == 3 && r.stats == 0 && r.exits == 0);
         }
     }
-    StreamShortcutChord chord;
-    assert(chord.Update(true, false, false, false, true, 0).capture);
-    assert(!chord.Update(true, false, false, false, true, 120).capture);
-    assert(!chord.Update(true, true, false, false, true, 130).toggle_stats);
-    assert(!chord.Update(false, false, false, false, true, 140).toggle_stats);
-    // The former three-button exit must no longer exit.
-    assert(!chord.Update(true, false, true, true, true, 150).exit_stream);
-    assert(!chord.Update(false, false, false, false, true, 160).toggle_stats);
-    // A modal appearing mid-chord cancels the toggle, including on release.
-    assert(chord.Update(true, true, false, false, true, 200).capture);
-    assert(!chord.Update(true, true, false, false, false, 210).toggle_stats);
-    assert(!chord.Update(false, false, false, false, true, 220).toggle_stats);
-    assert(!chord.Update(false, false, false, false, true, 230).capture);
 
-    // Phones and TVs: View and Menu held 4 seconds end the session once,
-    // without toggling the statistics on release; a shorter hold does not.
-    StreamShortcutChord held;
-    held.SetExitHoldMs(4000);
-    int exits = 0;
-    int toggles = 0;
-    for (std::int64_t now = 0; now <= 3900; now += 100) {
-        const auto decision = held.Update(true, true, false, false, true, now);
-        exits += decision.exit_stream;
-        toggles += decision.toggle_stats;
+    // Held 5 seconds: the session ends once, the keyboard open or not, and
+    // letting go afterwards toggles nothing.
+    for (bool open : {false, true})
+    {
+        Run r;
+        r.keyboard_open = open;
+        while (r.now < 1000 + StreamShortcutChord::kExitHoldMs)
+            assert(!r.Step(kSelect | kStart, 100).exit_stream);
+        assert(r.Step(kSelect | kStart).exit_stream);
+        for (int frame = 0; frame < 30; ++frame)
+            assert(r.Step(kSelect | kStart).capture);
+        assert(r.Step(kStart).capture);
+        assert(r.Step(0).capture);
+        assert(!r.Step(0).capture);
+        assert(r.exits == 1 && r.keyboards == 0 && r.stats == 0);
     }
-    assert(exits == 0);
-    for (std::int64_t now = 4000; now <= 5000; now += 100)
-        exits += held.Update(true, true, false, false, true, now).exit_stream;
-    assert(exits == 1);
-    toggles += held.Update(false, false, false, false, true, 5100).toggle_stats;
-    assert(toggles == 0);
-    // Released at 2 seconds: the statistics toggle as before, no exit.
-    StreamShortcutChord short_hold;
-    short_hold.SetExitHoldMs(4000);
-    for (std::int64_t now = 0; now <= 2000; now += 100)
-        assert(!short_hold.Update(true, true, false, false, true, now).exit_stream);
-    assert(short_hold.Update(false, false, false, false, true, 2100).toggle_stats);
+
+    // Let go at 4.9 seconds: the keyboard, no exit.
+    {
+        Run r;
+        for (int frame = 0; frame < 49; ++frame)
+            r.Step(kSelect | kStart, 100);
+        assert(r.Step(0).toggle_keyboard);
+        assert(r.exits == 0 && r.keyboards == 1);
+    }
+
+    // A lone half reaches the game after 120 ms; its partner coming later is
+    // no keyboard, though held 5 seconds it still ends the session.
+    {
+        Run r;
+        assert(r.Step(kStart, 60).capture);
+        assert(r.Step(kStart, 60).capture);
+        assert(!r.Step(kStart, 60).capture);
+        assert(!r.Step(kStart | kSelect, 60).capture);
+        r.Step(0);
+        assert(r.keyboards == 0);
+        Run held;
+        held.Step(kStart, 200);
+        for (int frame = 0; frame < 60; ++frame)
+            held.Step(kStart | kSelect, 100);
+        assert(held.exits == 1 && held.keyboards == 0);
+    }
+
+    // The keyboard open owns both buttons: no 120 ms limit to close it.
+    {
+        Run r;
+        r.keyboard_open = true;
+        for (int frame = 0; frame < 20; ++frame)
+            assert(r.Step(kSelect, 50).capture);
+        assert(r.Step(kSelect | kStart).chord);
+        r.Step(0);
+        assert(r.keyboards == 1);
+    }
+
+    // LB + RB held, Select pressed: the statistics, when Select is let go.
+    // The bumpers alone stay the game's.
+    {
+        Run r;
+        for (int frame = 0; frame < 20; ++frame)
+            assert(!r.Step(kLB | kRB).capture);
+        auto d = r.Step(kLB | kRB | kSelect);
+        assert(d.capture && d.chord && !d.toggle_stats);
+        for (int frame = 0; frame < 20; ++frame)
+            assert(r.Step(kLB | kRB | kSelect).capture);
+        d = r.Step(kLB | kRB);
+        assert(d.toggle_stats && d.capture);
+        assert(!r.Step(kLB | kRB).capture);
+        assert(!r.Step(0).capture);
+        assert(r.stats == 1 && r.keyboards == 0 && r.exits == 0);
+        // Select first, the bumpers within its 120 ms: the statistics too.
+        r.Step(kSelect, 40);
+        r.Step(kSelect | kLB, 40);
+        assert(r.Step(kSelect | kLB | kRB).chord);
+        r.Step(kLB | kRB);
+        assert(r.stats == 2);
+        r.Step(0);
+        // Select already the game's: the bumpers after it are no shortcut.
+        r.Step(kSelect, 200);
+        assert(!r.Step(kSelect | kLB | kRB).capture);
+        r.Step(0);
+        assert(r.stats == 2);
+    }
+
+    // Select alone: the game gets it after 120 ms, and no statistics.
+    {
+        Run r;
+        assert(r.Step(kSelect, 130).capture);
+        assert(!r.Step(kSelect, 100).capture);
+        r.Step(0);
+        assert(r.stats == 0 && r.keyboards == 0);
+    }
+
+    // The statistics, with the keyboard open: nothing, held until let go.
+    {
+        Run r;
+        r.keyboard_open = true;
+        r.allow_stats = false;
+        assert(r.Step(kLB | kRB | kSelect).capture);
+        assert(r.Step(kLB | kRB).capture);
+        r.Step(0);
+        assert(r.stats == 0);
+    }
+
+    // Start joining LB + RB + Select: the keyboard, not the statistics.
+    {
+        Run r;
+        r.Step(kLB | kRB | kSelect);
+        r.Step(kLB | kRB | kSelect | kStart);
+        r.Step(kLB | kRB);
+        r.Step(0);
+        assert(r.keyboards == 1 && r.stats == 0);
+    }
+
+    // A modal appearing mid-chord cancels the keyboard, including on release.
+    {
+        Run r;
+        assert(r.Step(kSelect | kStart).capture);
+        r.allow_keyboard = false;
+        assert(r.Step(kSelect | kStart).capture);
+        r.allow_keyboard = true;
+        assert(r.Step(0).capture);
+        assert(!r.Step(0).capture);
+        assert(r.keyboards == 0);
+        // Held while the keyboard may not open: nothing either.
+        r.allow_keyboard = false;
+        r.Step(kSelect | kStart);
+        r.allow_keyboard = true;
+        r.Step(0);
+        assert(r.keyboards == 0);
+    }
 }

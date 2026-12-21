@@ -16,8 +16,11 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(NXNOW_DEPS "${NXNOW_MOBILE_DEPS}")
 
 # SDL3, prebuilt (XITRIX's fork, the commit the Switch 2 build uses).
-set(SDL3_DIR "${NXNOW_DEPS}/lib/cmake/SDL3")
-find_package(SDL3 REQUIRED CONFIG)
+# Knulli: the handheld's SDL2 instead (Borealis finds it).
+if (NOT PLATFORM_KNULLI)
+    set(SDL3_DIR "${NXNOW_DEPS}/lib/cmake/SDL3")
+    find_package(SDL3 REQUIRED CONFIG)
+endif ()
 
 # Resources: the Switch RomFS contents NxNow uses, embedded in the binary.
 set(NXNOW_ROMFS "${CMAKE_BINARY_DIR}/romfs")
@@ -106,7 +109,7 @@ if (PLATFORM_IOS)
     add_executable(NxNow MACOSX_BUNDLE ${NXNOW_SOURCES} ${NXNOW_IOS_ASSETS})
     set_source_files_properties(${NXNOW_IOS_ASSETS} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
     set(NXNOW_IOS_BUNDLE_ID "io.github.kazar-root.nxnow" CACHE STRING "iOS bundle identifier")
-    set(NXNOW_IOS_BUILD_NUMBER "1" CACHE STRING "iOS build number (CFBundleVersion)")
+    set(NXNOW_IOS_BUILD_NUMBER "2" CACHE STRING "iOS build number (CFBundleVersion)")
     set_target_properties(NxNow PROPERTIES
         OUTPUT_NAME NxNow
         MACOSX_BUNDLE_INFO_PLIST "${CMAKE_SOURCE_DIR}/app/ios/Info.plist.in"
@@ -128,6 +131,10 @@ elseif (PLATFORM_ANDROID)
     # (scripts/mobile/build-android-apk.sh packs both into the APK).
     add_library(NxNow SHARED ${NXNOW_SOURCES})
     set_target_properties(NxNow PROPERTIES OUTPUT_NAME main)
+elseif (PLATFORM_KNULLI)
+    # A program the port's script starts (scripts/knulli/build-knulli.sh).
+    add_executable(NxNow ${NXNOW_SOURCES})
+    set_target_properties(NxNow PROPERTIES OUTPUT_NAME nxnow)
 endif ()
 
 target_include_directories(NxNow PRIVATE
@@ -141,6 +148,9 @@ target_compile_definitions(NxNow PRIVATE
     USE_GL_RENDERER
     HAS_SOCKLEN_T=1
     NXNOW_APP_VERSION="${NXNOW_VERSION}")
+if (PLATFORM_KNULLI)
+    target_compile_definitions(NxNow PRIVATE PLATFORM_KNULLI NXNOW_SDL2)
+endif ()
 
 target_compile_options(NxNow PRIVATE
     -Wall
@@ -171,6 +181,12 @@ if (PLATFORM_IOS)
         "-framework Network"
         "-framework CoreTelephony"
         "-framework UIKit")
+elseif (PLATFORM_KNULLI)
+    # OpenGL ES comes through SDL2 (Borealis's glad loader): only glibc, libm
+    # and libSDL2 are needed on the handheld; C++ and libgcc are inside.
+    target_link_libraries(NxNow PRIVATE dl m pthread)
+    target_link_options(NxNow PRIVATE -static-libstdc++ -static-libgcc -Wl,--gc-sections
+        -Wl,--allow-shlib-undefined -Wl,--as-needed)
 elseif (PLATFORM_ANDROID)
     target_link_libraries(NxNow PRIVATE android log GLESv3 EGL mediandk dl m)
     # Unused code out; SDL_main and Borealis's JNI_OnLoad stay exported.

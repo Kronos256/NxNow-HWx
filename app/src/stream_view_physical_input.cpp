@@ -45,7 +45,6 @@ void StreamView::ReleasePhysicalInputs()
     intro_escape_until_ = {};
     mouse_escape_until_ = {};
     intro_start_until_ = {};
-    wow_r3_until_ = {};
     virtual_keys_.reset();
     DeliverPhysicalKeyboard(false, false);
     physical_mouse_capture_.Update(physical_mouse_held_, false);
